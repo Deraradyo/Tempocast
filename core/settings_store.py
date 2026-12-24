@@ -23,13 +23,7 @@ def config_file_path():
 
 
 def _eski_config_yollari():
-    base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    yollar = [os.path.join(data_dir(), "config.json")]
-    yollar.extend(os.path.join(base, ad, "config.json")
-                  for ad in _LEGACY_KLASORLER)
-    yollar.append(os.path.join(app_dir(), "config.json"))
-    # Ayni dosyayi birden fazla kez denemeyi onle.
-    return list(dict.fromkeys(yollar))
+    return [os.path.join(data_dir(), "config.json")]
 
 
 def _eski_config_oku():

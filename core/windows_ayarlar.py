@@ -21,7 +21,7 @@ _SURUM = "v38"
 _FLAG = "--yonetici-modu"
 _MARKER_ADI = "windows_ayarlar_v38.db"
 _TABLO = "durum"
-_EXE_ADI = "OkeyRadyoV38ProGold.exe"
+_EXE_ADI = "TempocastBakim.exe"
 
 
 def _win32():
@@ -38,7 +38,7 @@ def _yol(tur):
                 return os.path.dirname(sys.executable)
             return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         taban = os.environ.get("APPDATA") or os.path.expanduser("~")
-        return os.path.join(taban, "OkeyRadyoV37")
+        return os.path.join(taban, "TempocastBakim")
 
 
 def _marker_yolu():

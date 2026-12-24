@@ -2025,8 +2025,7 @@ class TomBot(QObject):
         return count >= _ISTEK_TAVAN
 
     def _sustur_yolu(self):
-        return os.path.join(os.environ.get("APPDATA", "") or "",
-                            "sustur.txt")
+        return os.path.join(data_dir(), "sustur.txt")
 
     @staticmethod
     def _sustur_ad(satir):

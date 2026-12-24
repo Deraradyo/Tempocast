@@ -329,7 +329,7 @@ def _tik_dosyasi():
     except Exception:
         klasor = os.path.join(
             os.environ.get("APPDATA") or os.path.expanduser("~"),
-            "OkeyRadyoV37")
+            "TempocastBakim")
         try:
             os.makedirs(klasor, exist_ok=True)
         except Exception:

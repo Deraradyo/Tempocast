@@ -6,11 +6,10 @@ import sys
 SURUM = "V38"
 SURUM_ADI = "Okey Radyo v38 Pro Gold"
 
-# Tum surumler icin tek veri klasoru adi.
-VERI_KLASORU = "OkeyRadyoV37"
-# Onceki surumlerin kullandigi veri klasorleri. Yalnizca ilk acilista yeni
-# klasore tasimak/aktarmak icin okunur; artik hicbir dosya buraya yazilmaz.
-ESKI_VERI_KLASORLERI = ("okeyradyov32", "tempocastv32", "tempocastv19")
+# Bakim surumu icin ayri veri klasoru (eski kurulumlarla carismamasi icin).
+VERI_KLASORU = "TempocastBakim"
+# Eski surum veri klasorlerinden tasima yapilmaz; tamamen izole calisir.
+ESKI_VERI_KLASORLERI = ()
 
 
 def _appdata():
@@ -81,21 +80,8 @@ def _tasi(kaynak, hedef):
 
 
 def db_path(ad):
-    """Veritabani dosyasini veri klasorunde tutar.
-
-    Eski surumler veritabanlarini exe klasorune yaziyordu; ilk acilista
-    bunlar ``OkeyRadyoV37`` klasorune tasinir. Boylece tum kalici veri tek
-    yerde toplanir ve exe klasoru salt okunur olabilir.
-    """
-    hedef = os.path.join(data_dir(), ad)
-    if not os.path.isfile(hedef):
-        kaynak = os.path.join(app_dir(), ad)
-        if os.path.isfile(kaynak):
-            _tasi(kaynak, hedef)
-            for ek in ("-journal", "-wal", "-shm"):
-                if os.path.isfile(kaynak + ek):
-                    _tasi(kaynak + ek, hedef + ek)
-    return hedef
+    """Veritabanini yalnizca bakim veri klasorunde tutar, baska yerden tasimaz."""
+    return os.path.join(data_dir(), ad)
 
 
 def config_path():

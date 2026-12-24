@@ -20,7 +20,7 @@ _TIMEOUT = 6
 
 KOK = os.path.join(
     os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
-    "Tempocast", "guncel")
+    "TempocastBakim", "guncel")
 _SURUM_DOSYASI = os.path.join(KOK, "surum.json")
 _STAGING = os.path.join(KOK, "_yeni")
 
