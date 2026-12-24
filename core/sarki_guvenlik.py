@@ -125,12 +125,6 @@ _HAKARET = {
     "gavat", "yavsak", "rezil",
 }
 
-_HAFIF = {
-    "salak", "aptal", "ahmak", "budala", "sersem", "dangalak",
-    "gerizekali", "embesil", "moron", "domuz", "kopek", "esek",
-    "terbiyesiz", "ahlaksiz", "hain", "soysuz",
-}
-
 _SIYASI = {
     "akp", "chp", "mhp", "hdp", "ysp", "tkp", "pkk", "pyd", "ypg",
     "bbp", "erdogan", "kilicdaroglu", "demirtas", "perincek", "aksener",
@@ -321,7 +315,7 @@ def _ozel_kurallar():
         return []
 
 
-def _tara_metin(metin, hafif=False):
+def _tara_metin(metin):
     """Metinde kufur/hakaret/siyasi/spor/cinsel icerik arar."""
     if not metin:
         return None
@@ -340,8 +334,6 @@ def _tara_metin(metin, hafif=False):
                 return ("spor", tok)
             if tok in _SIDDET:
                 return ("siddet", tok)
-            if hafif and tok in _HAFIF:
-                return ("hakaret", tok)
             for kok in _KUFUR_KOK:
                 if tok.startswith(kok):
                     return ("kufur", tok)
@@ -601,10 +593,9 @@ def tara(query, title, artist="", sure=None, bildirim=None):
         return TaramaSonucu(uygun=True, atlandi=True, sure=_sure_int(sure))
 
     sure_i = _sure_int(sure)
-    hafif = _ayar_bool(cfg, "sarki_guvenlik_hafif", False)
     metin = " ".join(str(x) for x in (title, artist, query) if x)
 
-    isabet = _tara_metin(metin, hafif=hafif)
+    isabet = _tara_metin(metin)
     if isabet:
         return _yasak(isabet[0], isabet[1], sure_i)
 
@@ -674,7 +665,7 @@ def tara(query, title, artist="", sure=None, bildirim=None):
             uygun=True, sure=soz_sure, enstrumantal=True,
             soz_kaynagi=soz.get("source", ""))
 
-    isabet = _tara_metin(soz.get("lyrics", ""), hafif=hafif)
+    isabet = _tara_metin(soz.get("lyrics", ""))
     if isabet:
         _cache_koy(anahtar, "yasak", kategori=isabet[0],
                    eslesen=isabet[1], sure=soz_sure,

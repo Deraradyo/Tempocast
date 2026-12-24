@@ -1901,7 +1901,6 @@ class TomBot(QObject):
             "api_key": api_key,
             "api_key2": api_key2,
             "model": str(cfg.get("ai_model", "") or ""),
-            "base_url": str(cfg.get("ai_base_url", "") or ""),
             "owner": str(cfg.get("ai_owner_nick", "") or ""),
             "personality": str(cfg.get("ai_personality", "") or ""),
             "filters": bool(cfg.get("ai_filters", True)),
@@ -4447,11 +4446,13 @@ class TomBot(QObject):
                           f"\x0306\x02{nick}\x03\x02\x03\x05\x02, ben böyle "
                           f"iyiyim \x03\x0f\U0001F60A")
                 return
-            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                            cfg["base_url"])
+            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
             if not svc.ready:
-                self.send(channel, _havuz_yaniti())
+                yanit = _havuz_yaniti()
+                self.send(channel, yanit)
                 gonderildi = True
+                self._dj_voice(_tts_metin(yanit), "DJ Program - AI Sohbet",
+                               atla_engel=True)
                 return
             sistem = build_system(cfg["botname"], cfg["owner"],
                                   cfg["personality"], load_rules(),
@@ -4580,8 +4581,11 @@ class TomBot(QObject):
                         yanit = yanit4
             yanit = _sohbet_yasak_temizle(_anons_temizle(yanit) or yanit)
             if not yanit:
-                self.send(channel, _havuz_yaniti())
+                yanit = _havuz_yaniti()
+                self.send(channel, yanit)
                 gonderildi = True
+                self._dj_voice(_tts_metin(yanit), "DJ Program - AI Sohbet",
+                               atla_engel=True)
                 return
             if check_content(yanit):
                 yanit = "bu konuda yardimci olamam, uzgunum :("
@@ -4605,15 +4609,25 @@ class TomBot(QObject):
                 self.log.emit(
                     "[TOM] AI kimlik/yapamam yaniti bastirildi: %r"
                     % (yanit,))
-                self.send(channel, _random.choice(_AI_DJ_RED_CEVAPLAR)
-                          .format(n=nick))
+                yanit = _random.choice(_AI_DJ_RED_CEVAPLAR).format(n=nick)
+                self.send(channel, yanit)
                 gonderildi = True
+                try:
+                    self._dj_voice(_tts_metin(yanit),
+                                   "DJ Program - AI Sohbet",
+                                   atla_engel=True)
+                except Exception as e:
+                    try:
+                        self.log.emit("[TOM] AI ses uretme hatasi: %r" % (e,))
+                    except Exception:
+                        pass
                 return
             self.send(channel, yanit)
             gonderildi = True
+            _anons_debug("AI sohbet yaniti | %s | %s" % (nk, yanit[:100]))
             try:
                 self._dj_voice(_tts_metin(yanit), "DJ Program - AI Sohbet",
-                               istek_korumali=False)
+                               atla_engel=True)
             except Exception as e:
                 try:
                     self.log.emit("[TOM] AI ses uretme hatasi: %r" % (e,))
@@ -4625,9 +4639,14 @@ class TomBot(QObject):
                               (nick, e))
             except Exception:
                 pass
+            _anons_debug("AI sohbet hatasi | %s | %r" % (nk, e))
             if not gonderildi:
                 try:
-                    self.send(channel, _havuz_yaniti())
+                    yanit = _havuz_yaniti()
+                    self.send(channel, yanit)
+                    self._dj_voice(_tts_metin(yanit),
+                                   "DJ Program - AI Sohbet",
+                                   atla_engel=True)
                 except Exception:
                     pass
 

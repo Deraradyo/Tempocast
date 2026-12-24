@@ -1696,9 +1696,10 @@ class V12Radyo(QWidget):
                         cfg_nick = ""
                     nick = cfg_nick or "Tom"
                 self.bot_ad_lbl.setText(f"\U0001f916 {nick}")
-                bot_on = tb.enabled and (
-                    getattr(tb, "connected", False)
-                    or getattr(tb, "broadcast_active", False))
+                bot_on = bool(
+                    getattr(self.p, "_broadcast_connected", False)
+                    or getattr(getattr(self.p, "conn", None),
+                               "is_connected", False))
                 if bot_on:
                     self.bot_durum_lbl.setText("\u25cf Ba\u011fland\u0131")
                     self.bot_durum_lbl.setStyleSheet(

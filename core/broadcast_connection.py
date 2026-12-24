@@ -254,7 +254,7 @@ class BroadcastConnection:
     def send_bytes(self, data):
         self.send(data)
 
-    def _metadata_url(self, song):
+    def _metadata_url(self, song, port=None):
         """SHOUTcast / Icecast 'suan calan' guncelleme icin admin istek URL'i.
 
         Yayin akisini degistirmez; sadece ayrı bir HTTP istegi ile
@@ -264,7 +264,7 @@ class BroadcastConnection:
         if not self.host or not self.password:
             return None
         try:
-            port = int(self.port or 0)
+            port = int(port or self.port or 0)
         except Exception:
             return None
         if port <= 0:
@@ -283,6 +283,20 @@ class BroadcastConnection:
             f"mount={mnt}&mode=updinfo&song={song_q}"
         )
 
+    def _metadata_urls(self, song):
+        st = (self.server_type or "icecast").lower()
+        adaylar = []
+        if st == "shoutcast":
+            adaylar = [getattr(self, "source_port", None), self.port]
+        else:
+            adaylar = [self.port]
+        urls = []
+        for p in adaylar:
+            url = self._metadata_url(song, port=p)
+            if url and url not in urls:
+                urls.append(url)
+        return urls
+
     def send_metadata(self, song, on_result=None):
         """Calan sarki basligini SHOUTcast/Icecast metadata olarak gonderir.
 
@@ -292,53 +306,49 @@ class BroadcastConnection:
             if on_result is not None:
                 on_result(False)
             return
-        url = self._metadata_url(song)
-        if not url:
+        urls = self._metadata_urls(song)
+        if not urls:
             if on_result is not None:
                 on_result(False)
             return
         t = threading.Thread(target=self._send_metadata_now,
-                             args=(url, on_result), daemon=True,
+                             args=(urls, on_result), daemon=True,
                              name="ShoutcastMetaThread")
         t.start()
 
-    def _send_metadata_now(self, url, on_result=None):
+    def _send_metadata_now(self, urls, on_result=None):
         import urllib.error
         import urllib.request
         ok = False
-        try:
-            req = urllib.request.Request(
-                url, headers={"User-Agent": "Tempocast/1.0"})
-            st = (self.server_type or "icecast").lower()
-            if not st.startswith("shoutcast"):
-                auth = base64.b64encode(
-                    f"admin:{self.password}".encode()).decode()
-                req.add_header("Authorization", f"Basic {auth}")
-            for _ in range(2):
-                try:
-                    with urllib.request.urlopen(req, timeout=5.0) as r:
-                        kod = getattr(r, "status", 200)
-                        r.read()
-                    if 200 <= kod < 300:
-                        ok = True
-                        break
-                except urllib.error.HTTPError as e:
-                    if e.code in (400, 401, 403, 404):
-                        break
-                    raise
-            if ok:
-                self._notify_status("Yayin metadata guncellendi.")
-            else:
-                self._notify_status("Yayin metadata gonderilemedi: HTTP hatasi")
-        except Exception as e:
-            self._notify_status(
-                f"Yayin metadata gonderilemedi: {type(e).__name__}")
-        finally:
-            if on_result is not None:
-                try:
-                    on_result(ok)
-                except Exception:
-                    pass
+        st = (self.server_type or "icecast").lower()
+        for url in urls:
+            try:
+                req = urllib.request.Request(
+                    url, headers={"User-Agent": "Tempocast/1.0"})
+                if not st.startswith("shoutcast"):
+                    auth = base64.b64encode(
+                        f"admin:{self.password}".encode()).decode()
+                    req.add_header("Authorization", f"Basic {auth}")
+                with urllib.request.urlopen(req, timeout=5.0) as r:
+                    kod = getattr(r, "status", 200)
+                    r.read()
+                if 200 <= kod < 300:
+                    ok = True
+                    break
+            except urllib.error.HTTPError as e:
+                if e.code in (400, 401, 403, 404):
+                    continue
+            except Exception:
+                continue
+        if ok:
+            self._notify_status("Yayin metadata guncellendi.")
+        else:
+            self._notify_status("Yayin metadata gonderilemedi: HTTP hatasi")
+        if on_result is not None:
+            try:
+                on_result(ok)
+            except Exception:
+                pass
 
     def _notify_status(self, text):
         try:

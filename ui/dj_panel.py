@@ -1959,6 +1959,11 @@ class DJPanel(QWidget):
         self._layout_timer = QTimer(self)
         self._layout_timer.timeout.connect(self._save_card_layout)
         self._layout_timer.start(3000)
+        self._son_shoutcast_metadata = None
+        self._meta_hata_bildirildi = False
+        self._meta_timer = QTimer(self)
+        self._meta_timer.timeout.connect(self._meta_yeniden_dene)
+        self._meta_timer.start(15000)
 
         self._setup_ui()
         self._load_fields(cfg)
@@ -3417,7 +3422,7 @@ class DJPanel(QWidget):
             try:
                 if self.conn.is_connected and self.engine.current:
                     self._guncelle_shoutcast_metadata(
-                        self.engine.current[1])
+                        self.engine.current[1], force=True)
             except Exception:
                 pass
 
@@ -3752,7 +3757,7 @@ class DJPanel(QWidget):
             try:
                 cur = getattr(self.engine, "current", None)
                 if cur and len(cur) >= 2 and cur[1]:
-                    self._guncelle_shoutcast_metadata(cur[1])
+                    self._guncelle_shoutcast_metadata(cur[1], force=True)
             except Exception:
                 pass
         else:
@@ -5294,29 +5299,30 @@ class DJPanel(QWidget):
             self._log(f"Sarki basladi: {title}")
             self._maybe_anons(title)
             self._dj_kutusu_sarki_hatirlat()
-        self._guncelle_shoutcast_metadata(title)
+        self._guncelle_shoutcast_metadata(title, force=True)
 
-    def _guncelle_shoutcast_metadata(self, title):
-        """DJ adiyla calan sarkiyi birlestirip SHOUTcast/Icecast metadata
-        olarak gonderir. Sadece metadata gider, yayin akisi kesilmez."""
+    def _guncelle_shoutcast_metadata(self, title, force=False):
         try:
             baslik = str(title or "").strip()
             if not baslik:
                 return
             cfg = self._pool_config()
+            st = str(cfg.get("server_type") or "icecast").strip().lower()
             dj_adi = str(cfg.get("dj_name") or "").strip()
             slogan = str(cfg.get("slogan") or "").strip()
-            on_ek = dj_adi or slogan
-            if on_ek and baslik.lower().startswith(on_ek.lower()):
+            on_ek = dj_adi if st == "shoutcast" else (dj_adi or slogan)
+            ayirac = " : " if st == "shoutcast" else " - "
+            if on_ek and baslik.lower().startswith(
+                    (on_ek.lower() + ayirac, on_ek.lower() + " - ")):
                 metin = baslik
             elif on_ek:
-                metin = f"{on_ek} - {baslik}"
+                metin = f"{on_ek}{ayirac}{baslik}"
             else:
                 metin = baslik
             metin = " ".join(metin.split())[:200]
             if not metin:
                 return
-            if getattr(self, "_son_shoutcast_metadata", None) == metin:
+            if not force and getattr(self, "_son_shoutcast_metadata", None) == metin:
                 return
             if self.conn.is_connected:
                 self.conn.send_metadata(
@@ -5326,11 +5332,28 @@ class DJPanel(QWidget):
         except Exception:
             pass
 
+    def _meta_yeniden_dene(self):
+        if not getattr(self, "_broadcast_connected", False):
+            return
+        if getattr(self, "_son_shoutcast_metadata", None):
+            return
+        try:
+            cur = getattr(self.engine, "current", None)
+            if cur and len(cur) >= 2 and cur[1]:
+                self._guncelle_shoutcast_metadata(cur[1], force=True)
+        except Exception:
+            pass
+
     def _metadata_sonucu(self, ok, metin):
         if ok:
             self._son_shoutcast_metadata = metin
+            self._meta_hata_bildirildi = False
         else:
             self._son_shoutcast_metadata = None
+            if not getattr(self, "_meta_hata_bildirildi", False):
+                self._meta_hata_bildirildi = True
+                self._log("Shoutcast metadata gonderilemedi; sunucu adi/sifresi "
+                          "veya baglantili yayin kontrol edilmeli.")
 
     def _dinleyici_sayisi(self):
         try:

@@ -85,17 +85,16 @@ class _AITestThread(QThread):
 
     done = pyqtSignal(object)
 
-    def __init__(self, provider, api_key, model, base_url):
+    def __init__(self, provider, api_key, model):
         super().__init__()
         self._provider = provider
         self._api_key = api_key
         self._model = model
-        self._base_url = base_url
 
     def run(self):
         try:
             cevap = ai_test_question(
-                self._provider, self._api_key, self._model, self._base_url)
+                self._provider, self._api_key, self._model)
             self.done.emit(("ok", cevap))
         except Exception as e:
             self.done.emit(("hata", str(e)))
@@ -1590,10 +1589,6 @@ class IrcSettingsDialog(_ResimDialog):
         self._set_default_models()
         self.ai_model_combo.setMaximumWidth(560)
 
-        self.ai_base_edit = QLineEdit()
-        self.ai_base_edit.setPlaceholderText("Özel API URL")
-        self.ai_base_edit.setStyleSheet(_MOD_FIELD_SS)
-
         self.ai_owner_edit = QLineEdit()
         self.ai_owner_edit.setPlaceholderText("Sahip nick")
         self.ai_owner_edit.setStyleSheet(_MOD_FIELD_SS)
@@ -1619,7 +1614,6 @@ class IrcSettingsDialog(_ResimDialog):
             ("API Anahtarı", self.ai_key_edit),
             ("Yedek Anahtar", self.ai_key2_edit),
             ("Model", self.ai_model_combo),
-            ("Özel URL", self.ai_base_edit),
             ("Sahip Nick", self.ai_owner_edit),
             ("Kişilik", self.ai_personality_edit),
         ]:
@@ -1733,10 +1727,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.guv_soz_check.setStyleSheet(_MOD_CHK_SS)
         self.guv_soz_check.setMaximumWidth(620)
 
-        self.guv_hafif_check = QCheckBox("Hafif/argo kelimeleri engelle")
-        self.guv_hafif_check.setStyleSheet(_MOD_CHK_SS)
-        self.guv_hafif_check.setMaximumWidth(620)
-
         self.guv_film_check = QCheckBox("Film / dizi kesitlerini engelle")
         self.guv_film_check.setStyleSheet(_MOD_CHK_SS)
         self.guv_film_check.setMaximumWidth(620)
@@ -1750,7 +1740,7 @@ class IrcSettingsDialog(_ResimDialog):
         self.guv_sure_spin.setStyleSheet(_MOD_FIELD_SS)
 
         for kutu in (self.guv_check, self.guv_soz_check,
-                     self.guv_hafif_check, self.guv_film_check):
+                     self.guv_film_check):
             g.addRow("", kutu)
 
         ll = QLabel("En Fazla Süre")
@@ -1929,7 +1919,6 @@ class IrcSettingsDialog(_ResimDialog):
             "ai_api_key": self.ai_key_edit.text(),
             "ai_api_key2": self.ai_key2_edit.text(),
             "ai_model": self._current_model_id(),
-            "ai_base_url": self.ai_base_edit.text().strip(),
             "ai_owner_nick": self.ai_owner_edit.text().strip(),
             "ai_personality": self.ai_personality_edit.toPlainText().strip(),
             "ai_filters": self.ai_filters_check.isChecked(),
@@ -1940,7 +1929,6 @@ class IrcSettingsDialog(_ResimDialog):
             "voice_anons_voice": vkey,
             "sarki_guvenlik": self.guv_check.isChecked(),
             "sarki_guvenlik_soz": self.guv_soz_check.isChecked(),
-            "sarki_guvenlik_hafif": self.guv_hafif_check.isChecked(),
             "sarki_guvenlik_film": self.guv_film_check.isChecked(),
             "sarki_guvenlik_max_dk": int(self.guv_sure_spin.value()),
         }
@@ -1957,7 +1945,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.ai_key_edit.setText(cfg.get("ai_api_key", ""))
         self.ai_key2_edit.setText(cfg.get("ai_api_key2", ""))
         self._select_model(cfg.get("ai_model", ""))
-        self.ai_base_edit.setText(cfg.get("ai_base_url", ""))
         self.ai_owner_edit.setText(cfg.get("ai_owner_nick") or "")
         self.ai_personality_edit.setPlainText(cfg.get("ai_personality", ""))
         self.ai_filters_check.setChecked(bool(cfg.get("ai_filters", True)))
@@ -1975,8 +1962,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.guv_check.setChecked(bool(cfg.get("sarki_guvenlik", True)))
         self.guv_soz_check.setChecked(
             bool(cfg.get("sarki_guvenlik_soz", True)))
-        self.guv_hafif_check.setChecked(
-            bool(cfg.get("sarki_guvenlik_hafif", False)))
         self.guv_film_check.setChecked(
             bool(cfg.get("sarki_guvenlik_film", True)))
         try:
@@ -2002,7 +1987,6 @@ class IrcSettingsDialog(_ResimDialog):
             return
         key = self.ai_key_edit.text().strip()
         model = self._current_model_id()
-        base = self.ai_base_edit.text().strip()
         if prov == "gemini":
             key = key or _gemini_test_key()
         if not key or not model:
@@ -2013,7 +1997,7 @@ class IrcSettingsDialog(_ResimDialog):
         self.ai_test_btn.setText("Test ediliyor...")
         self._ai_test_durum(
             "TEST EDİLİYOR LÜTFEN BEKLE...")
-        self._ai_test_thread = _AITestThread(prov, key, model, base)
+        self._ai_test_thread = _AITestThread(prov, key, model)
         self._ai_test_thread.done.connect(self._on_ai_test_done)
         self._ai_test_thread.start()
 
