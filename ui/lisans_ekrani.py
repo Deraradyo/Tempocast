@@ -111,14 +111,12 @@ class LisansEkrani(QWidget):
         kok.setSpacing(0)
 
         govde = QHBoxLayout()
-        govde.setContentsMargins(48, 32, 48, 28)
+        govde.setContentsMargins(80, 32, 80, 28)
         govde.setSpacing(0)
-        govde.addStretch(1)
 
         sag = QVBoxLayout()
         sag.setContentsMargins(0, 6, 0, 6)
         sag.setSpacing(0)
-        sag.setFixedWidth(480)
 
         baslik = QLabel("LISANS DOGRULAMA")
         baslik.setStyleSheet(
@@ -171,7 +169,6 @@ class LisansEkrani(QWidget):
         sag.addStretch(1)
 
         govde.addLayout(sag)
-        govde.addStretch(1)
         kok.addLayout(govde, 1)
 
         alt = QHBoxLayout()
