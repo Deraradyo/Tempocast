@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Eglence modulu: !söz ekle/sil ve !söz (rastgele) komutlari.
 
 Veriler C:\sozler\sozler.txt dosyasinda saklanir.
@@ -15,21 +14,20 @@ from collections import defaultdict, deque
 SOZLER_KLASOR = r"C:\sozler"
 SOZLER_DOSYA = os.path.join(SOZLER_KLASOR, "sozler.txt")
 
-# ---- Sinirlar ----
-EKLE_BEKLE_SN = 10           # Ayni kullanici 10 sn'de bir soz ekleyebilir
-EKLE_MAX_SAYI = 3            # Kullanici basina maksimum 3 soz
-SOZ_PENCERE_SN = 60          # !souz icin pencere (1 dakika)
-SOZ_MAX_PENCERE = 5          # 1 dakikada en fazla 5 !souz kullanimi
-SOZ_COOLDOWN_SN = 10         # Kullanici basina 10 saniyede bir !souz
+EKLE_BEKLE_SN = 10
+EKLE_MAX_SAYI = 3
+SOZ_PENCERE_SN = 60
+SOZ_MAX_PENCERE = 5
+SOZ_COOLDOWN_SN = 10
 
 _lock = threading.RLock()
-_sozler = []                 # [{"no": int, "metin": str, "ekleyen": str, "zaman": float}]
+_sozler = []
 _son_no = 0
-_ekle_zaman = defaultdict(float)      # nick -> son ekle zamani
-_ekle_sayi = defaultdict(int)         # nick -> ekleme sayisi
-_soz_kullanim = defaultdict(deque)    # nick -> !souz kullanim zamani kuyrugu
-_soz_nick_son = defaultdict(float)    # nick -> son !souz zamani
-_YETKILI = set()                     # Sadece bu nickler baska nick'in sozunu silebilir
+_ekle_zaman = defaultdict(float)
+_ekle_sayi = defaultdict(int)
+_soz_kullanim = defaultdict(deque)
+_soz_nick_son = defaultdict(float)
+_YETKILI = set()
 
 _KUFUR = {
     "amcık", "amcik", "amına", "amina", "orospu", "siktir", "siktirge",
@@ -131,7 +129,6 @@ def soz_ekle(metin, ekleyen):
 
         simdi = time.time()
 
-        # 1) 10 sn cooldown (ekleme)
         son = _ekle_zaman.get(nick, 0.0)
         if simdi - son < EKLE_BEKLE_SN:
             kalan = int(EKLE_BEKLE_SN - (simdi - son)) + 1
@@ -139,17 +136,14 @@ def soz_ekle(metin, ekleyen):
                 "%s 10 sn'de bir soz ekleyebilirsin. Kalan: %d sn"
                 % (nick, kalan))
 
-        # 2) Maksimum 3 ekleme
         if _ekle_sayi.get(nick, 0) >= EKLE_MAX_SAYI:
             return False, (
                 "%s En fazla %d soz ekleyebilirsin."
                 % (nick, EKLE_MAX_SAYI))
 
-        # 3) Kufur filtresi
         if _kufur_var_mi(metin):
             return False, "Kufurlu icerik eklenemez."
 
-        # 4) No otomatik artan
         no = _son_no + 1
 
         soz = {
@@ -213,13 +207,11 @@ def soz_kullanim_kontrol(nick):
     nick = _temizle_nick(nick)
     simdi = time.time()
 
-    # 1) 10 saniye cooldown
     son = _soz_nick_son.get(nick, 0.0)
     if simdi - son < SOZ_COOLDOWN_SN:
         kalan = int(SOZ_COOLDOWN_SN - (simdi - son)) + 1
         return False, kalan
 
-    # 2) 1 dakikada en fazla 5 kez
     kuyruk = _soz_kullanim.get(nick, deque())
     while kuyruk and kuyruk[0] < simdi - SOZ_PENCERE_SN:
         kuyruk.popleft()

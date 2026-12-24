@@ -86,9 +86,6 @@ _AI_DJ_RED_CEVAPLAR = (
     "\U0001F60A Bana bir istek ver, gerisini ben hallederim!",
 )
 
-# Kullanıcı "asla" dediği için prompt tek başına yeterli değil: model yine de
-# bu kelimeleri üretebilir. Gelen yanıt son kontrolle temizlenir, temizlenemezse
-# havuz yanıtına düşülür.
 _YASAK_DOST_KALIP = _re.compile(
     r"(?<!\w)dost(?:um|lar(?:im)?)(?!\w)", _re.I)
 _YASAK_CAY_KALIP = _re.compile(
@@ -133,7 +130,7 @@ _TOM_GREETINGS = [
 ]
 
 
-_WELCOME_TEXTS = []  # Kanal karsilama mesaji kaldirildi.
+_WELCOME_TEXTS = []
 
 _SOSYAL_TESEKKUR = [
     "\x02\x0303Tesekkur ederim\x03 \x0306\x02{nick}\x03\x02\x03\x0f "
@@ -307,7 +304,6 @@ _BOT_NICKS = {
 _MESSAGE_COUNTS = {}
 _MESSAGE_LAST = {}
 _DISPLAY_NAMES = {}
-# !geveze listesine girmek icin gereken en az mesaj sayisi.
 _GEVEZE_ESIK = 30
 _WEATHER_LAST_ANNOUNCE = 0.0
 
@@ -723,9 +719,6 @@ def _DJ_SESLENME_SES(hedef):
     return _sohbet_sec(havuz).format(r=_radyo_tanimi())
 
 
-# Sohbet anonslari: kanalda yazan dinleyicilere dogrudan seslenir.
-# Kadin/erkek havuzu _cinsiyet_tahmini ile secilir, emin olunamazsa
-# notr havuz kullanilir. Okey ve IRC icin ayri hitap kaliplari vardir.
 _SOHBET_KADIN = [
     "Sen çok tatlısın canım {nick}, biraz sohbet edelim mi?",
     "Seni seviyorum {nick}, iyi ki varsın canım!",
@@ -1543,7 +1536,6 @@ def _siir_duzenle(metin):
         if s:
             ham.append(s)
 
-    # Bos satirlarla ayrilmis kita bloklari
     bloklar, mevcut = [], []
     for s in ham:
         if not s:
@@ -1555,7 +1547,6 @@ def _siir_duzenle(metin):
     if mevcut:
         bloklar.append(mevcut)
 
-    # Bastaki baslik/alt baslik satirlarini at (16 dizeye indir)
     toplam = sum(len(b) for b in bloklar)
     if 16 < toplam <= 20:
         for _ in range(toplam - 16):
@@ -1731,16 +1722,12 @@ def _istek_anons_iptal_mi(metin):
 
 def _sarki_temiz_adi(title):
     t = (title or "").strip()
-    # Dosya uzantisi ve indirme sirasinda eklenen rastgele sonek anonsa
-    # kesinlikle girmemeli: "Sanatci - Eser - 7f7fs55j.mp3" -> "Sanatci - Eser".
     t = t.replace(" – ", " - ").replace(" — ", " - ")
     t = _re.sub(
         r"\.(?:mp3|wav|m4a|aac|ogg|oga|opus|flac|wma|webm|mp4)\s*$",
         "", t, flags=_re.I)
     t = _re.sub(r"\s*\[\s*[A-Za-z0-9_-]{6,14}\s*\]\s*$", "", t)
     t = _re.sub(r"\s*-\s*[0-9a-f]{6}\s*$", "", t, flags=_re.I)
-    # Daha eski/uzun rastgele kuyruklar: en az bir rakam iceren 6-12
-    # karakterlik son parcayi temizle ( " - Kum Gibi - 7f7fs55j" gibi).
     t = _re.sub(
         r"\s*-\s*(?=[A-Za-z0-9]{6,12}\s*$)(?=[^\s]*\d)"
         r"[A-Za-z0-9]{6,12}\s*$", "", t)
@@ -2182,7 +2169,6 @@ class TomBot(QObject):
                 self.irc = self._baglanti_olustur("irc")
         self._platform = platform
 
-        # Eglence bot ayarlari (Radyo bot Ayalri -> Eglence bot aktif / Sahip nick)
         try:
             _cfg = load_config() or {}
             _dj = _cfg.get("dj", {}) or {}
@@ -2335,8 +2321,6 @@ class TomBot(QObject):
         self._uye_ekle(channel, nick)
         if self._is_bot(nick):
             return
-        # Kanal karsilama / sahip online bildirimi gonderilmez
-        # (kullanici istegiyle kaldirildi).
 
     def _on_user_part(self, channel, nick, ident, host):
         if not self._kanal_izinli(channel):
@@ -2893,7 +2877,6 @@ class TomBot(QObject):
             parcalar = rest.split(None, 1)
             alt = parcalar[0] if parcalar else ""
             if alt == "ekle":
-                # !söz ekle <metin> — No ve Ekleyen otomatik eklenir
                 metin = rest[len("ekle"):].strip()
                 if not metin:
                     self.send(
@@ -2906,7 +2889,6 @@ class TomBot(QObject):
                 self.send(channel, mesaj)
                 return True
             if alt == "sil":
-                # !söz sil No: 66
                 m = _re.search(r"No\s*:\s*(\d+)", rest, _re.I)
                 if not m:
                     self.send(
@@ -2919,7 +2901,6 @@ class TomBot(QObject):
                 ok, mesaj = soz_sil(no, nick)
                 self.send(channel, mesaj)
                 return True
-            # !söz -> rastgele soz
             kullanabilir, kalan = soz_kullanim_kontrol(nick)
             if not kullanabilir:
                 self.send(
@@ -3213,7 +3194,6 @@ class TomBot(QObject):
                 or cfg["provider"] not in ("gemini", "openai")
                 or not cfg["api_key"]):
             fikra = self._yerel_fikra()
-            # !fikra kanala mesaj yazmaz; yalnizca DJ anonsu ile sunulur.
             self._dj_voice(
                 "Bu fikrayı {nick} istedi, o zaman seni güldüreyim: "
                 "{fikra}".format(nick=nick, fikra=_tts_metin(fikra)),
@@ -3261,7 +3241,6 @@ class TomBot(QObject):
                 pass
 
     def _fikra_gonder(self, channel, nick, fikra):
-        # !fikra kanala mesaj yazmaz; yalnizca DJ anonsu ile sunulur.
         self._dj_voice(
             "Bu fikrayı {nick} istedi, o zaman seni güldüreyim: "
             "{fikra}".format(nick=nick, fikra=_tts_metin(fikra)),
@@ -3787,8 +3766,6 @@ class TomBot(QObject):
         if not self.broadcast_active:
             _anons_debug("dj_interlude atlandi | yayin kapali")
             return
-        # Sarki arasi anonslar 45 sn'lik istek araligina takilmasin;
-        # iki sarki arasinda tam olarak bir anons hedefleniyor.
         self._aralik_atla = True
         try:
             if tip == "istek_liste":
@@ -3941,7 +3918,6 @@ class TomBot(QObject):
                         except Exception:
                             pass
 
-                # Kisa sarkilarda 20. saniye yoksa bastan dene.
                 for offset in ((baslangic, 0) if baslangic else (0,)):
                     try:
                         frames = _kes(offset)
@@ -3951,7 +3927,6 @@ class TomBot(QObject):
                         return frames
         except Exception:
             pass
-        # ffmpeg yoksa tam dosyayi cozup istenen araligi al.
         try:
             frames = self._engine._decode_file(path)
             start = max(0, int(baslangic * SAMPLE_RATE))
@@ -4000,7 +3975,6 @@ class TomBot(QObject):
                     parcalar.extend(ara)
             if not (parcalar and self._engine):
                 return
-            # Baska bir anons bitmeden top5 baslamasin; kisa sure bekle.
             for _ in range(24):
                 if not getattr(self._engine, "_voice_anons_active", False):
                     break
@@ -4040,7 +4014,6 @@ class TomBot(QObject):
             simdi = _time.time()
             yazanlar = [n for n in uyeler
                         if simdi - _MESSAGE_LAST.get(n.casefold(), 0) <= 360]
-            # Son 6 dakikada yazanlar iki kat sansli olsun.
             havuz = yazanlar + uyeler
             taze = [n for n in havuz
                     if n.casefold() not in _SON_SOHBET_NICK]
@@ -4128,7 +4101,6 @@ class TomBot(QObject):
                                   play_voice_anons_streaming)
             tts_metin = _tts_metin(metin, temiz_parentez=temiz_parentez)
 
-            # Istek sirasi korumasi, streaming baslamadan once kontrol edilir.
             if istek_korumali and not atla_engel:
                 eng = self._engine
                 cur = getattr(eng, "current", None)
@@ -4145,9 +4117,6 @@ class TomBot(QObject):
                     _anons_debug("DJ ses atlandi | istek sirasi korumali")
                     return
 
-            # Once ses parcasi gelir gelmez baslat; API tamamlanmayi beklemez.
-            # Uzun metinlerde (hikaye/siir) tek canli oturum erken bitebilir;
-            # bu yuzden tam uretim yolunu kullanip metnin tamamini okuturuz.
             caldi = False
             if self._engine and len(tts_metin) <= 420:
                 try:
@@ -4199,8 +4168,6 @@ class TomBot(QObject):
                 if caldi:
                     self.anons_goster.emit("ANONS", "DJ", tts_metin[:160])
                 else:
-                    # Ses yayina gitmeden anons metnini gostermek yaniltici
-                    # oluyor; kullanici "metin geldi, ses yok" saniyor.
                     self.anons_goster.emit(
                         "ANONS UYARI", "DJ",
                         "Ses uretilemedi, anons yayina gitmedi.")
@@ -4455,8 +4422,6 @@ class TomBot(QObject):
         gonderildi = False
 
         def _havuz_yaniti():
-            # API yoksa/uygunsuzsa: yayındaysa yayın konularından, değilse
-            # normal günlük sohbet havuzundan. Havuzda yasaklı kelime yok.
             return _DJ_SOHBET_SES(nk, cinsiyet, cfg["platform"],
                                   on_air=on_air)
 
@@ -4646,7 +4611,6 @@ class TomBot(QObject):
                 return
             self.send(channel, yanit)
             gonderildi = True
-            # Yapay zekanin kanalda verdigi cevabi sesli de oku.
             try:
                 self._dj_voice(_tts_metin(yanit), "DJ Program - AI Sohbet",
                                istek_korumali=False)

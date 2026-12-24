@@ -9,8 +9,6 @@ except Exception:
     pyaudio = None
     _HAS_PYAUDIO = False
 
-# PortAudio başlatma/kapatma iş parçacıkları arasında güvenli değildir.
-# Mikrofon akışı ile cihaz izleyici aynı kilidi kullanır.
 _PYAUDIO_LOCK = threading.RLock()
 
 

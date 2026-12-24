@@ -16,7 +16,6 @@ _KILIT = threading.RLock()
 
 
 def _tablo_adi(tablo):
-    # Tablo adlari yalnizca kod icinden gelir; yine de guvenli tutulur.
     ad = "".join(ch for ch in str(tablo) if ch.isalnum() or ch == "_")
     return ad or "veri"
 

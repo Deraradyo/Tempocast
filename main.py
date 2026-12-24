@@ -4,16 +4,11 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-# Windows: yönetici olarak aç, Everyone izinlerini ve Defender istisnalarını
-# ilk açılışta kendiliğinden uygula (ağır kısım panel açıldıktan sonra arka
-# planda). Başarısızlık uygulamayı durdurmaz.
 if sys.platform == "win32":
     try:
         from core import windows_ayarlar as _win_ayarlar
         if _win_ayarlar.yonetici_ile_baslat():
             sys.exit(0)
-        # Agir icacls/Defender islemleri arayuz acildiktan sonra arka
-        # planda uygulanir; acilisin yavaslamasini engeller.
     except Exception:
         pass
 
@@ -132,7 +127,6 @@ def _guncel_surumle_baslat():
         return False
 
     os.environ["TEMPOCAST_GUNCEL_SURUM"] = "1"
-    # RAM'deki lisans durumunu indirilen module aktar (diske yazilmaz).
     for paket in ("core", "ui"):
         p = os.path.join(guncelleme.KOK, paket)
         mod = sys.modules.get(paket)
@@ -352,7 +346,6 @@ def _acilis_akisi(window, dogrulama_t=None):
 
     splash.show()
     dogrulama_t.sonuc.connect(dondu)
-    # Sonuc, baglanti kurulmadan once gelmis olabilir; o durumda elle isle.
     if (not dogrulama_t.isRunning()
             and getattr(dogrulama_t, "veri", None) is not None):
         dondu(dogrulama_t.veri)
@@ -374,16 +367,12 @@ def main():
         app.setApplicationName("Okey Radyo v38 Pro Gold")
         app.setStyle("Fusion")
 
-        # Kayitli temayi ilk pencereler olusmadan etkinlestir. Boylece
-        # kurulum/lisans gibi ana panelden once acilan ekranlar da dogru
-        # renk paletiyle cizilir.
         try:
             from ui.dj_theme import tema_hazirla, load_theme
             tema_hazirla(load_theme())
         except Exception:
             pass
 
-        # Arka planda uretilen gecici ses/kayit dosyalari 10 dk sonra silinir.
         try:
             from core.temizlik import baslat as _temizlik_baslat
             _temizlik_baslat(dakika=10, aralik_saniye=60)
@@ -419,16 +408,12 @@ def main():
 
         def panel_baslat():
             nonlocal window
-            # Ag kontrolu panel insasiyla paralel calissin (acilista ~4 sn
-            # kazanc). Gecersiz kayitta None doner.
             dogrulama_t = _dogrulama_baslat()
             from ui.dj_panel import DJPanel
             window = DJPanel()
             from core.app_paths import SURUM_ADI
             window.setWindowTitle(SURUM_ADI)
             _acilis_akisi(window, dogrulama_t)
-            # Windows izinleri/Defender istisnalari ilk açılışta agir
-            # olabilir; arayuz hazir olduktan sonra arka planda uygula.
             if sys.platform == "win32":
                 try:
                     import threading as _threading

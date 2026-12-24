@@ -60,11 +60,12 @@ def _save_qss():
     return (
         "QMessageBox {"
         " background-color: %s;"
-        " border: 2px solid %s;"
-        " border-radius: 14px;"
+        " border: 1px solid %s;"
+        " border-radius: 12px;"
         "}"
         "QMessageBox QLabel {"
         " color: %s;"
+        " font-size: 15px;"
         " background: transparent;"
         "}" % (t["card"], t["border"], t["text"]))
 
@@ -74,12 +75,12 @@ def _save_btn_qss(renk, hover, kenar):
         "QPushButton {"
         " background-color: %s;"
         " color: %s;"
-        " border: 2px solid %s;"
-        " border-radius: 12px;"
-        " padding: 12px 28px;"
-        " font-size: 17px;"
-        " font-weight: bold;"
-        " min-width: 160px;"
+        " border: 1px solid %s;"
+        " border-radius: 9px;"
+        " padding: 9px 22px;"
+        " font-size: 15px;"
+        " font-weight: 600;"
+        " min-width: 120px;"
         "}"
         "QPushButton:hover { background-color: %s; color: %s; }"
         "QPushButton:pressed { background-color: %s; color: %s; }"
@@ -639,7 +640,6 @@ class VoiceScope(QWidget):
             frac = min(1.0, lvl)
             if self._talking or self._mic_level > 0.02:
                 if altin:
-                    # Altin Kral temasinin mevcut canli renk gecisi korunur.
                     c = QColor(
                         int(254 - 15 * lvl),
                         int(202 - 134 * lvl),
@@ -1032,10 +1032,6 @@ class _AcilisAdimThread(QThread):
     ilerleme = pyqtSignal(object)
 
     def run(self):
-        # Acilis artik saniyeler suruyor. Burada ses surucusu taramak,
-        # internete baglanmak ve tum modulleri yeniden import etmek sadece
-        # acilisi yavaslatiyordu (GIL'i mesgul edip arayuzu kilitliyordu).
-        # Yalnizca gorsel ilerleme adimlari gonderilir.
         import time as _t
         for pct, adim in ((35, "Bilesenler hazırlanıyor..."),
                           (70, "Arayüz hazırlanıyor...")):
@@ -1867,8 +1863,6 @@ class DJPanel(QWidget):
 
     def __init__(self):
         super().__init__()
-        # Arayüz kurulurken setChecked() çağrıları booth_check sinyalini
-        # tetikler; bunlar kullanıcı müdahalesi sayılmasın diye koruma bayrağı.
         self._ui_hazir = False
         self.setWindowTitle(SURUM_ADI)
         self.setWindowFlags(Qt.Window)
@@ -1883,16 +1877,11 @@ class DJPanel(QWidget):
 
         cfg = _load_dj_config()
 
-        # Açılışta OTO BAGLAN işaretli gelmesin: kullanıcı BAĞLAN'a
-        # basmadan yayın sunucusuna bağlanılmaz / yayına girilmez.
         cfg["auto_reconnect"] = False
         self.auto_reconnect = False
-        # Yerel dinleme her açılışta açık olsun; yayına bağlı olmasanız da
-        # çalan eseri bu bilgisayardan duyabilirsiniz.
         cfg["booth"] = True
         try:
             _save_dj_config({"auto_reconnect": False, "booth": True})
-            # Önceki oturumdan kalan bayrağı temizle (uğraşmış oturum).
             self._mark_yayin_acik(False)
         except Exception:
             pass
@@ -1928,7 +1917,6 @@ class DJPanel(QWidget):
         self._bilmece_sayac = 0
         self._son_istek_liste_ts = 0.0
 
-        # !djyaz ile gelen dinleyici mesajlari (en fazla 5), sira ile okunur.
         self._gelen_mesajlar = []
         self._gelen_mesaj_no = 0
         self._mesaj_lock = threading.Lock()
@@ -1938,7 +1926,6 @@ class DJPanel(QWidget):
         self._mesaj_kutusu_acik = True
         self._tom_bot.mesaj_kutusu_acik = True
 
-        # DJ Kutusu: 5 sarkida bir secili kaydi TTS ile okur, kanala yazmaz.
         self._dj_kutusu_penceresi = None
         self._dj_kutusu_secili = 0
         self._dj_kutusu_sarki_sayaci = 0
@@ -1976,8 +1963,6 @@ class DJPanel(QWidget):
         self._setup_ui()
         self._load_fields(cfg)
 
-        # Eski 18 dB varsayılan boost hışırtıyı artırıyordu; bir kez önerilen
-        # temiz ses profiline geçiş yapılır (kullanıcı daha sonra değiştirebilir).
         if not cfg.get("_audio_temiz_v2"):
             self.mixer.boost_slider.setValue(10)
             guncel = _load_dj_config()
@@ -2018,17 +2003,12 @@ class DJPanel(QWidget):
             self._auto_load_saved_folder(cfg)
         self._apply_connection_state(False)
         self._apply_palette()
-        # Kayitli tema varsa (varsayilan disinda) arayuze acilista uygula.
         try:
             from ui import dj_theme
             dj_theme.tema_uygula(self, load_theme())
         except Exception:
             pass
-        # Kurulum tamamlandı: bundan sonraki booth_check değişimleri kullanıcı
-        # kaynaklıdır ve otomatik cihaz algılamayı devre dışı bırakır.
         self._ui_hazir = True
-        # Yayına bağlanmadan da şarkıyı yerel olarak dinleyebilmek için
-        # oynatıcıyı başlat. Bağlantı kapalıyken sunucuya ses gönderilmez.
         QTimer.singleShot(2600, self._yerel_dinlemeyi_baslat)
 
     def _yerel_dinlemeyi_baslat(self):
@@ -3323,8 +3303,6 @@ class DJPanel(QWidget):
         from ui import dj_theme
         save_theme(name)
         self._apply_palette()
-        # Once arayuzu guncel paletle tazele, sonra kalan eski tonlari
-        # tek gecisde temaya cevir (calisma aninda yazilan renkler dahil).
         self._reload_everything()
         dj_theme.tema_uygula(self, name)
         try:
@@ -3374,7 +3352,6 @@ class DJPanel(QWidget):
         self.engine.auto_reconnect = False
         self.engine.set_mic_device(cfg.get("mic_device"))
         self.engine.set_bt_headset_auto(cfg.get("bt_headset_auto", True))
-        # Cikis cihazi config'de saklanmiyor; cikis.py otokontrol ediyor.
         self.engine.set_output_device(None)
         minv = cfg.get("single_auto_min", 5)
         self.single_combo.setCurrentIndex(self.single_combo.findText(f"{minv} dk"))
@@ -3512,8 +3489,6 @@ class DJPanel(QWidget):
         dj["single_paths"] = [(p, t, d) for p, t, d, _ in self.engine.singles]
         dj["single_folder"] = str(getattr(self, "_single_folder", "") or "")
         _save_dj_config(dj)
-        # Kaydet sonrasi otomatik cihaz algilamasi kapali kalmasin; kulaklik
-        # tak-çikar olaylari Yeniden acilan stream ile calismaya devam etsin.
         self.engine.set_audio_device_auto(
             bool(self.mixer.cihaz_auto_check.isChecked()))
         self._save_card_layout()
@@ -3737,8 +3712,6 @@ class DJPanel(QWidget):
         reconnect = bool(f.get("auto_reconnect", False))
         self.conn.start(reconnect=reconnect, delay=4.0)
         self.engine.start()
-        # Yayin acilirken listeden 1. normal sarkiyi baslat. Boylece baglanti
-        # kurulduktan sonra dinleyiciler sessizlik degil muzik duyar.
         if not getattr(self.engine, "current", None):
             try:
                 self.engine.play_first_normal()
@@ -3758,8 +3731,6 @@ class DJPanel(QWidget):
                 self._start_irc_bot()
 
     def _stop_stream(self):
-        # Sadece yayın bağlantısı kapanır; yerel dinleme/devam eden şarkı
-        # korunur. Böylece "Yayın Bitir" sonrası da eser duyulmaya devam eder.
         self.conn.stop()
         self._son_shoutcast_metadata = None
         self._broadcast_connected = False
@@ -3771,8 +3742,6 @@ class DJPanel(QWidget):
         self._log("Yayin durduruldu (yerel dinleme devam ediyor).")
 
     def _on_conn_state(self, connected):
-        # Gecikmis "baglandi" sinyali, baglanti kapatildiktan sonra gelirse
-        # radyoyu tekrar acik gostermesin.
         if connected and not bool(getattr(self.conn, "is_connected", False)):
             return
         if connected:
@@ -4075,7 +4044,6 @@ class DJPanel(QWidget):
         except Exception as e:
             self._log(f"Bos mesaj anonsu hatasi: {e}")
 
-    # ---------------- DJ KUTUSU ----------------
     def _dj_kutusu_penceresi_ac(self):
         """Sol menudeki DJ KUTUSU dugmesi: 889x500 acilir pencere."""
         pencere = getattr(self, "_dj_kutusu_penceresi", None)
@@ -4088,8 +4056,6 @@ class DJPanel(QWidget):
         dlg = QDialog(self)
         dlg.setWindowTitle("DJ KUTUSU")
         dlg.setFixedSize(889, 500)
-        # Tek font: kalin 13 pt. stylesheet'te px kullanilmaz; px kurali
-        # widget fontunu ezdigi icin yazi kucuk kalirdi.
         dlg.dk_font = QFont("Segoe UI", 13, QFont.Bold)
         dlg.setFont(dlg.dk_font)
         dlg.setStyleSheet(
@@ -4300,7 +4266,6 @@ class DJPanel(QWidget):
         if not getattr(self, "_dj_kutusu_acik", True):
             return
         try:
-            # Baska bir anons veya BAS KONUŞ aktifken mikrofona/binmeye girme.
             if (getattr(self.engine, "jingle_frames", None) is not None
                     or getattr(self.engine, "_voice_anons_active", False)
                     or getattr(self.engine, "_ptt_paused", False)):
@@ -4621,8 +4586,6 @@ class DJPanel(QWidget):
                                 self._istek_sahipleri.pop(eski, None)
                     eser_t = _sarki_temiz_adi(
                         f"{artist} - {title}" if artist else title)
-                    # Kuyrukta birden fazla istek varsa ara sira toplu istek
-                    # anonsu yap; her istegin kendi sesli anonsu da korunur.
                     try:
                         toplam = self.engine.istek_count()
                         if toplam > 1:
@@ -4674,8 +4637,6 @@ class DJPanel(QWidget):
             with self._sahip_lock:
                 self._armagan_sahipleri[p] = ("Tom", kime)
             if frames:
-                # Sesli geveze armagan anonsu sarki gecisine alinir; calan
-                # sarkiyi bolmez, geveze sarkisindan hemen once duyulur.
                 try:
                     self.engine.enqueue_voice_anons(
                         list(frames), "Geveze Armagan")
@@ -5533,8 +5494,6 @@ class DJPanel(QWidget):
             toplam = self.engine.istek_count() if istek_var else 0
             sayi = self._dinleyici_sayisi()
 
-            # Istek kuyrugu varken yalnizca istek sayaci isler; diger
-            # bolumler istekler bitene kadar bekler.
             if istek_var:
                 self._istek_kalan = getattr(self, "_istek_kalan", 4) - 1
                 if self._istek_kalan <= 0:
@@ -5635,8 +5594,6 @@ class DJPanel(QWidget):
         if not etiket or not metin:
             self.gecici_label.hide()
             return
-        # !siir / !hikaye / !kutla metni kanal mesaji ve TTS ile arka planda
-        # sunulur; ekranda ayri bir pencere ACILMAZ.
         if etiket in ("SIIR", "HIKAYE", "DOGUM GUNU"):
             self._kose_kutusu.hide()
             self.gecici_label.hide()
@@ -5719,31 +5676,13 @@ class DJPanel(QWidget):
         box = QMessageBox(self)
         box.setWindowTitle("Ayarlari Kaydet")
         box.setIcon(QMessageBox.Question)
-        box.setText("<b>Ayarlari ve kart duzenini kaydetmek istiyor musunuz?</b>")
-        box.setInformativeText(
-            "<span style='color:%s'>Evet derseniz; kart konumlari, boyutlari "
-            "ve yayin ayarlariniz kalici olarak saklanir.</span>" % _t["sub"])
-        save_btn = box.addButton("Evet, Kaydet", QMessageBox.AcceptRole)
-        no_btn = box.addButton("Hayir", QMessageBox.RejectRole)
+        box.setText("Ayarlar kaydedilsin mi?")
+        save_btn = box.addButton("Kaydet", QMessageBox.AcceptRole)
+        no_btn = box.addButton("Vazgec", QMessageBox.RejectRole)
         save_btn.setStyleSheet(_save_btn_qss(
             _t["accent"], _t["accent2"], _t["border"]))
         no_btn.setStyleSheet(_save_btn_qss(
-            _t["danger"], _t["danger"], _t["danger"]))
+            _t["card2"], _t["border"], _t["border"]))
         box.setStyleSheet(_save_qss())
-        box.setText(
-            "<div style='text-align:center;'>"
-            "<span style='font-size:34px;font-weight:900;color:%s;'>"
-            "\U0001F4BE  Ayarlar\u0131 Kaydet</span><br/><br/>"
-            "<span style='font-size:22px;font-weight:600;color:%s;'>"
-            "Ayarlar\u0131 ve kart d\u00fczenini kaydetmek istiyor musunuz?</span>"
-            "</div>" % (_t["text"], _t["accent"]))
-        box.setInformativeText(
-            "<div style='text-align:center;'>"
-            "<span style='font-size:16px;color:%s;'>"
-            "Evet derseniz; kart konumlar\u0131, boyutlar\u0131 ve yay\u0131n "
-            "ayarlar\u0131n\u0131z kal\u0131c\u0131 olarak saklan\u0131r.</span>"
-            "</div>" % _t["accent"])
-        save_btn.setText("\U0001F4E5  Evet, Kaydet")
-        no_btn.setText("\U0001F4E4  Hay\u0131r")
         box.exec_()
         return box.clickedButton() is save_btn

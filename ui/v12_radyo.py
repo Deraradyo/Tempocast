@@ -42,9 +42,6 @@ except Exception:
         }
 
 
-# Renkler aktif temanin paletinden turetilir. Buton zeminleri bilincli
-# olarak koyu/orta-koyu aile tonlarindan secilir; yazi rengi de palet
-# rolu oldugu icin tema degisiminde kontrast korunur.
 _PAL = palette()
 _LAV_1 = _PAL["list_bg"]
 _LAV_2 = _PAL["bg_b"]
@@ -146,11 +143,9 @@ class _SarkiBasligi(QWidget):
         p.setRenderHint(QPainter.Antialiasing, True)
         p.setFont(self._font)
 
-        # 1 piksel net golge: yaziyi arka plandan ayirir, bulaniklastirmaz.
         p.setPen(QColor(0, 0, 0, 185))
         p.drawText(x + 1, y + 1, metin)
 
-        # Altin degrade sadece harflerin icine uygulanir.
         yol = QPainterPath()
         yol.addText(x, y, self._font, metin)
         g = QLinearGradient(0, y - fm.ascent(), 0, y + fm.descent())
@@ -162,7 +157,6 @@ class _SarkiBasligi(QWidget):
         p.fillRect(0, 0, w, h, QBrush(g))
         p.restore()
 
-        # Ince, sade alt cizgi (tema rengi).
         if tw > 12:
             ly = min(h - 2, y + fm.descent() + 4)
             alt = QColor(pal["accent2"])
@@ -245,7 +239,6 @@ class _SarkiDelegate(QStyledItemDelegate):
         istek = bool(index.data(Qt.UserRole + 1))
         sira = index.data(Qt.UserRole + 2) or (index.row() + 1)
 
-        # Satir zemini: secili satir koyu vurgu gradyani, digerleri sakin.
         if secili:
             g = QLinearGradient(r.left(), 0, r.right(), 0)
             g.setColorAt(0.0, _koyu(t["accent"], 145))
@@ -264,7 +257,6 @@ class _SarkiDelegate(QStyledItemDelegate):
             p.setBrush(c)
             p.drawRoundedRect(r, 9, 9)
 
-        # Numara rozeti
         badge = QRectF(r.left() + 6, r.top() + (r.height() - 26) / 2.0, 36, 26)
         gb = QLinearGradient(badge.left(), badge.top(),
                              badge.left(), badge.bottom())
@@ -289,7 +281,6 @@ class _SarkiDelegate(QStyledItemDelegate):
         p.setPen(QColor("#FFFFFF"))
         p.drawText(badge, Qt.AlignCenter, str(sira))
 
-        # Baslik: buyuk, kalin (Black), hafif golgeli ve harf aralikli.
         x = int(badge.right()) + 12
         tx = QRectF(x, r.top(), r.right() - x - 26, r.height())
         tf = QFont(option.font)
@@ -313,7 +304,6 @@ class _SarkiDelegate(QStyledItemDelegate):
         p.setPen(renk)
         p.drawText(int(tx.left()), ty, metin)
 
-        # Istek yildizi
         if istek:
             sf = QFont(option.font)
             sf.setBold(True)
@@ -323,7 +313,6 @@ class _SarkiDelegate(QStyledItemDelegate):
             p.drawText(QRectF(r.right() - 24, r.top(), 18, r.height()),
                        Qt.AlignCenter, "\u2605")
 
-        # Alt ayirici cizgi (secili satirda gorunmez).
         if not secili:
             p.setPen(QPen(_koyu(t["border"], 155), 1))
             p.drawLine(int(r.left()) + 8, int(r.bottom()),
@@ -857,8 +846,6 @@ class V12Radyo(QWidget):
         self.oto_baglan_check.setStyleSheet(
             "QCheckBox { color:#F3D27A; font-size:15px; font-weight:bold; }"
             + _tik_qss())
-        # İlk açılışta kutu işaretli gelmesin: 4 sn'lik sayaç yayına
-        # otomatik bağlanmasın. Kullanıcı isterse kendisi işaretleyebilir.
         self.oto_baglan_check.setChecked(False)
         self.oto_baglan_check.toggled.connect(self._oto_baglan_toglendi)
         ust.addSpacing(14)
@@ -1310,7 +1297,6 @@ class V12Radyo(QWidget):
         try:
             self.e.auto_dj = bool(checked)
             self.e.modelist = "karma" if checked else "sira"
-            # Bekleyen on yuklemeyi sifirla ki mod degisikligi hemen gecerli olsun.
             self.e._invalidate_preload()
             if checked:
                 self.e.play_next()

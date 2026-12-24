@@ -13,8 +13,6 @@ import time
 
 from core.app_paths import data_dir
 
-# edge-tts ve google-genai agir paketlerdir (toplam ~3 sn import). Sadece
-# gercekten ses uretilirken yuklenirler; boylece program acilisi hizlanir.
 _edge_tts_mod = None
 _edge_tts_denendi = False
 _genai_mod = None
@@ -93,7 +91,6 @@ _LIVE_ALIAS = {
     "zephyr": "melis",
 }
 _LIVE_RATE = 24000
-# Gemini canli ses 32768 tepede gelebiliyor; parca bazli sabit kazanc.
 _LIVE_STREAM_GAIN = 26000.0 / 32768.0
 
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
@@ -498,7 +495,6 @@ def _live_frames(text, voice_key, api_key, on_chunk=None):
     if not collected:
         _live_hata_log("Canli ses: ses parcasi gelmedi (bos yanit)")
         return None
-    # 16-bit PCM çift baytlık örneklerden oluşur; tek bayt kaymaya neden olur.
     if len(collected) % 2:
         del collected[-1]
     wav = os.path.join(tempfile.gettempdir(),
@@ -561,8 +557,6 @@ def play_voice_anons_streaming(engine, text, voice, api_key,
     def _parca(frames):
         if not frames:
             return
-        # Ilk parcadan sonra tekrar baslatma denemesi yapma; aksi halde
-        # anons cumle ortasindan baslayabilir.
         if not denendi[0]:
             denendi[0] = True
             basladi[0] = bool(engine.begin_voice_anons_stream(
@@ -589,8 +583,6 @@ def generate_voice_anons(text, out_path=None, voice=None, api_key=None):
         return None
     voice = _LIVE_ALIAS.get(str(voice or "").lower(), str(voice or "").lower())
     is_live = voice in _LIVE_VOICES
-    # Yerel ses yedegi YOK: secili DJ sesi (melis/baran) her zaman
-    # kendi sesiyle anons eder; emel/ahmet ASLA anonsa karismaz.
     local_voice = voice
     wav = out_path or os.path.join(tempfile.gettempdir(),
                                    "dj_voice_anons_%s.wav" %
@@ -635,7 +627,6 @@ def generate_voice_anons(text, out_path=None, voice=None, api_key=None):
                 return _ses_seviyesi(frames)
         except Exception as e:
             _tts_debug("Windows yerel ses hata | %r" % (e,))
-    # Yerel Windows sesi yoksa cevrimici edge-tts ile oku.
     if _edge_tts_al() is not None and _HAS_MINIAUDIO:
         try:
             mp3 = wav + ".mp3"

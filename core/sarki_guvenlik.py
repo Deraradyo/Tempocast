@@ -27,16 +27,13 @@ from urllib.parse import quote
 
 try:
     import requests
-except Exception:  # pragma: no cover - requests zaten proje bagimliligi
+except Exception:
     requests = None
 
 from core.app_paths import data_dir
 from core.settings_store import load_config
 
 
-# --------------------------------------------------------------------------
-# Ayarlar / sabitler
-# --------------------------------------------------------------------------
 
 _HEADERS = {
     "User-Agent": "OkeyRadyoV37/1.0 (+https://tempocast.net)",
@@ -47,7 +44,6 @@ _HTTP_TIMEOUT = 6.0
 _AG_BUTCE = 14.0
 _AG_SEM = threading.Semaphore(2)
 
-# Onbellek: ayni eser icin tekrar tekrar aga cikmayi onler.
 _CACHE_SURUM = "2026-12-09-1"
 _CACHE_MAX = 600
 _CACHE_TTL_TEMIZ = 30 * 24 * 3600
@@ -69,9 +65,6 @@ _KATEGORI_ADI = {
 }
 
 
-# --------------------------------------------------------------------------
-# Metin normalizasyonu
-# --------------------------------------------------------------------------
 
 _TRANS = str.maketrans("ıİğĞşŞçÇöÖüÜâîû", "iIgGsScCoOuUaiu")
 _LEET = str.maketrans("0134578!@$", "oiesatbias")
@@ -104,11 +97,7 @@ def _ifade_var(metin, ifade):
     return re.search(desen, metin) is not None
 
 
-# --------------------------------------------------------------------------
-# Filtre sozlukleri
-# --------------------------------------------------------------------------
 
-# Agir kufur: sarki sozlerinde gecerse eser dogrudan reddedilir.
 _KUFUR = {
     "amk", "amq", "amina", "amini", "amcik", "amcuk", "amcigi",
     "anani", "anasini", "anana", "sik", "sikti", "siktim", "siktin",
@@ -119,36 +108,29 @@ _KUFUR = {
     "pezevenglik", "pust", "ibne", "gavat", "gavatlik", "kaltak",
     "kahpe", "fahise", "yarrak", "yarram", "yarragi", "gotu", "gotune",
     "gotluk", "kic", "kici", "kicini", "kicima", "koyayim", "koyim",
-    # Ingilizce agir kufurler (yabanci sarkilar icin).
     "fuck", "fucking", "fucked", "fucker", "shit", "bullshit", "bitch",
     "bitches", "asshole", "motherfucker", "cunt", "whore", "slut",
     "nigga", "nigger",
 }
 
-# Yalnizca bu koklerle baslayan kelimeler kufur sayilir. Boylece
-# "sikinti", "sikilastirma" gibi masum kelimeler yakalanmaz.
 _KUFUR_KOK = (
     "siktir", "sikey", "siker", "sikti", "sikme", "sikmis", "sikiy",
     "sikec", "sikers", "siksin", "orospu", "pezev", "yarra", "amcik",
     "amcuk", "gavat", "fahis",
 )
 
-# Dogrudan hakaret sayilan agir kelimeler.
 _HAKARET = {
     "serefsiz", "namussuz", "haysiyetsiz", "sahtekar", "alcak",
     "kaltak", "kahpe", "fahise", "pezevenk", "orospu", "ibne", "pust",
     "gavat", "yavsak", "rezil",
 }
 
-# Hafif/argo kelimeler: varsayilan olarak kapali, ayardan acilabilir.
 _HAFIF = {
     "salak", "aptal", "ahmak", "budala", "sersem", "dangalak",
     "gerizekali", "embesil", "moron", "domuz", "kopek", "esek",
     "terbiyesiz", "ahlaksiz", "hain", "soysuz",
 }
 
-# Siyasi isimler/partiler. "ozel", "yavas", "babacan", "gulen" gibi
-# gunluk kelimelerle cakisan kisa adlar tek basina degil, tam adla aranir.
 _SIYASI = {
     "akp", "chp", "mhp", "hdp", "ysp", "tkp", "pkk", "pyd", "ypg",
     "bbp", "erdogan", "kilicdaroglu", "demirtas", "perincek", "aksener",
@@ -158,7 +140,6 @@ _SIYASI = {
     "fetullah", "feto",
 }
 
-# Spor: takim adlari ve belirgin spor kelimeleri.
 _SPOR = {
     "fenerbahce", "galatasaray", "besiktas", "trabzonspor", "sivasspor",
     "konyaspor", "kasimpasa", "basaksehir", "alanyaspor", "ankaragucu",
@@ -167,7 +148,6 @@ _SPOR = {
     "fb", "gs", "bjk", "cimbom",
 }
 
-# Cinsel icerik.
 _CINSEL = {
     "porn", "porno", "pornocu", "seks", "sex", "sexs", "erotik",
     "masturb", "orgazm", "vajina", "penis", "bdsm", "escort",
@@ -175,10 +155,8 @@ _CINSEL = {
     "tecavuzcu", "genelev", "fahise",
 }
 
-# Siddet/tehdit: az sayida, tartismasiz kelime.
 _SIDDET = {"katliam", "soykirim", "teror", "terorist"}
 
-# Tam ifade olarak aranan siyasi adlar.
 _SIYASI_IFADE = (
     "ak parti", "iyi parti", "zafer partisi", "dem partisi",
     "memleket partisi", "yeniden refah", "buyuk birlik partisi",
@@ -194,13 +172,11 @@ _SIYASI_IFADE = (
     "suleyman soylu",
 )
 
-# Spor ifadeleri.
 _SPOR_IFADE = (
     "spor marsi", "takim marsi", "futbol marsi", "derbi marsi",
     "tribun marsi", "taraftar sarkisi", "spor sarkisi", "kulup sarkisi",
 )
 
-# Film / dizi / kahkaha kesiti gostergeleri.
 _FILM_GUCLU = (
     "kesit", "kahkaha", "skec", "komik anlar", "gulme krizi",
     "film sahnesi", "dizi sahnesi", "bolum",
@@ -217,9 +193,6 @@ _IFADELER = {
 }
 
 
-# --------------------------------------------------------------------------
-# Yardimci ayar okuyuculari
-# --------------------------------------------------------------------------
 
 def _ayarlar():
     try:
@@ -256,9 +229,6 @@ def maks_sure_sn():
     return maks_sure_dk() * 60
 
 
-# --------------------------------------------------------------------------
-# Onbellek
-# --------------------------------------------------------------------------
 
 def _veri_dir():
     try:
@@ -341,9 +311,6 @@ def _cache_anahtari(artist, title, sure):
     return "%s|%s|%d" % (_norm(artist), _norm(title), dilim)
 
 
-# --------------------------------------------------------------------------
-# Tarama
-# --------------------------------------------------------------------------
 
 def _ozel_kurallar():
     """Ayarlardaki kullanici kurallarini (kurallarim.txt) dondurur."""
@@ -426,9 +393,6 @@ def _film_dizi_tespit(metin, sure=None):
     return None
 
 
-# --------------------------------------------------------------------------
-# Sarki sozu saglayicilari
-# --------------------------------------------------------------------------
 
 def _sorgu_temizle(baslik):
     """YouTube basligindaki susleri temizler (official video, lyrics...)."""
@@ -533,8 +497,6 @@ def _lrclib(artist, title, sure=None):
                              and kayit_sure else None),
                 "instrumental": enstrumantal,
             }
-    # Cok zayif eslesmelerde yanlis sarkinin sozlerini taramamak icin
-    # en az bir anlamli baslik/sanatci/sure uyumu aranir.
     return en_iyi if en_iyi_puan >= 3 else None
 
 
@@ -581,9 +543,6 @@ def _soz_bul(artist, title, sure=None):
     return None
 
 
-# --------------------------------------------------------------------------
-# Dis API
-# --------------------------------------------------------------------------
 
 @dataclass
 class TaramaSonucu:
@@ -645,23 +604,19 @@ def tara(query, title, artist="", sure=None, bildirim=None):
     hafif = _ayar_bool(cfg, "sarki_guvenlik_hafif", False)
     metin = " ".join(str(x) for x in (title, artist, query) if x)
 
-    # 1) Baslik/sanatci/istek metninde hizli tarama.
     isabet = _tara_metin(metin, hafif=hafif)
     if isabet:
         return _yasak(isabet[0], isabet[1], sure_i)
 
-    # 2) Film/dizi/kahkaha kesiti.
     if _ayar_bool(cfg, "sarki_guvenlik_film", True):
         film = _film_dizi_tespit(metin, sure_i)
         if film:
             return _yasak("film", film, sure_i)
 
-    # 3) Sure siniri.
     sinir = maks_sure_sn()
     if sure_i and sure_i > sinir:
         return _yasak("uzun", "%d sn" % sure_i, sure_i)
 
-    # 4) Sarki sozu taramasi kapaliysa burada bitir.
     if not _ayar_bool(cfg, "sarki_guvenlik_soz", True):
         return TaramaSonucu(uygun=True, atlandi=True, sure=sure_i)
 
@@ -689,7 +644,6 @@ def tara(query, title, artist="", sure=None, bildirim=None):
             sonuc.onbellek = True
             return sonuc
 
-    # 5) Sarki sozunu bul ve tara.
     if callable(bildirim):
         try:
             bildirim()
@@ -739,9 +693,6 @@ def tara(query, title, artist="", sure=None, bildirim=None):
         soz_kaynagi=soz.get("source", ""))
 
 
-# --------------------------------------------------------------------------
-# Log
-# --------------------------------------------------------------------------
 
 def _log(mesaj):
     try:

@@ -31,7 +31,6 @@ class _Onizleme(QWidget):
         p.setBrush(g)
         p.drawRoundedRect(0, 0, w, h, 10, 10)
 
-        # Kucuk "cam" panel: kart ve vurgu rengini birlikte gosterir.
         p.setBrush(QColor(t["card"]))
         p.drawRoundedRect(10, 9, w - 20, h - 18, 8, 8)
 
@@ -43,7 +42,6 @@ class _Onizleme(QWidget):
         p.setBrush(QColor(t["muted"]))
         p.drawRoundedRect(60, 31, max(10, w - 170), 6, 3, 3)
 
-        # Uc kucuk renk noktasi: vurgu / yesil / uyari.
         for i, rol in enumerate(("accent2", "green", "danger")):
             p.setBrush(QColor(t[rol]))
             p.drawEllipse(w - 56 + i * 14, h // 2 - 5, 10, 10)
@@ -122,7 +120,6 @@ class TemaPenceresi(QDialog):
         self.setWindowTitle("Temalar")
         self.setWindowFlags(Qt.Dialog | Qt.WindowCloseButtonHint)
         self.setModal(False)
-        # Tema karti onizlemeleri kendi renklerini korusun.
         self.setProperty("tema_haric", True)
         self.setMinimumWidth(624)
         self.setStyleSheet(
@@ -211,7 +208,6 @@ class TemaPenceresi(QDialog):
 
     def showEvent(self, ev):
         super().showEvent(ev)
-        # Acilista ana pencerenin ortasina yakin dursun.
         ebeveyn = self.parentWidget()
         if ebeveyn is not None:
             try:

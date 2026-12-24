@@ -13,11 +13,11 @@ import requests
 
 try:
     import winreg
-except ImportError:  # pragma: no cover - Windows disi
+except ImportError:
     winreg = None
 
 _K55_URL = "https://raw.githubusercontent.com/Deraradyo/Tempocast/main/k55.txt"
-_CEVRIMDISI_SURE = 5 * 60 * 60  # saniye
+_CEVRIMDISI_SURE = 5 * 60 * 60
 _TIMEOUT = 5
 
 _REG_YOL = r"Software\TempocastBakim"
@@ -45,7 +45,6 @@ def _k5_yaz(no):
                 winreg.KEY_ALL_ACCESS) as k:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, no)
             winreg.SetValueEx(k, "lisans", 0, winreg.REG_SZ, no)
-            # Eklenen her anahtar k5 altinda kendi adiyla gorunur.
             winreg.SetValueEx(k, no, 0, winreg.REG_SZ, "1")
         return True
     except Exception:
@@ -173,8 +172,6 @@ def sunucu_dogrula():
             return kayitli(), None
         return None, "Lisans anahtari gecersiz (k55.txt ile eslesmedi)."
 
-    # Internet koptugunda / GitHub'a erisilemediginde 5 saatlik tolerans.
-    # time.monotonic() sistem saati degisikliginden etkilenmez.
     if (_son_basarili is not None
             and time.monotonic() - _son_basarili <= _CEVRIMDISI_SURE):
         return None, hata

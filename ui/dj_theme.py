@@ -12,9 +12,6 @@ import re
 
 from core.settings_store import load_config, save_config
 
-# Yayin sifresi config dosyasinda sirf hafifce cogaltilir (enc: on ekli).
-# Bu, dosyada sifrenin okunabilir durmamasini saglar; uygulama icinde
-# tum calisma akisi gunumuzdeki gibi düz metin sifre ile devam eder.
 _SIFRE_PREFIX = "enc:"
 _XOR = 0x5A
 
@@ -80,7 +77,6 @@ THEMES = {
         "list_sel": "#A97B15", "list_hover": "#5A420C",
     },
     "Kraliyet Altini": {
-        # Saf altın: pembe/bakır yansıması yok, yalnızca sarı altın ailesi.
         "bg_a": "#151004", "bg_b": "#342605", "card": "#271C04",
         "card2": "#1C1403", "border": "#D4AF37",
         "text": "#FFF6DC", "sub": "#FFD86B", "muted": "#DDBB62",
@@ -112,9 +108,7 @@ THEMES = {
         "danger": "#D97706", "yellow": "#F2CE6B", "list_bg": "#090701",
         "list_sel": "#6B5018", "list_hover": "#3A2B0C",
     },
-    # --- Temalar penceresinde sunulan 4 renkli secenek -----------------
     "Gece Mavisi": {
-        # Zemin koyu kirmizi gradyan; mavi vurgularla kontrast korunur.
         "bg_a": "#2A0505", "bg_b": "#521010", "card": "#08152A",
         "card2": "#060F20", "border": "#3B6FD4",
         "text": "#FFFFFF", "sub": "#9CC2FF", "muted": "#6E93D6",
@@ -123,7 +117,6 @@ THEMES = {
         "list_sel": "#1443A0", "list_hover": "#0A2550",
     },
     "Zumrut Sarayi": {
-        # Koyu zumrut zemin + profesyonel yesil vurgu; kahverengi yok.
         "bg_a": "#04120D", "bg_b": "#0C241A", "card": "#081B13",
         "card2": "#05120C", "border": "#2F8A66",
         "text": "#FFFFFF", "sub": "#C2EFD9", "muted": "#8AC4A7",
@@ -132,7 +125,6 @@ THEMES = {
         "list_sel": "#176245", "list_hover": "#0B2A1D",
     },
     "Gumus": {
-        # Koyu antrasit zemin + metalik gumus detaylar.
         "bg_a": "#121417", "bg_b": "#23272C", "card": "#1A1E23",
         "card2": "#111418", "border": "#7C8792",
         "text": "#F7F9FB", "sub": "#C8D0D8", "muted": "#98A3AE",
@@ -141,7 +133,6 @@ THEMES = {
         "list_sel": "#47515B", "list_hover": "#2A3037",
     },
     "Kirmizi": {
-        # Koyu bordo ve derin kirmizi; parlak/rahatsiz edici ton yok.
         "bg_a": "#150506", "bg_b": "#2A0B0D", "card": "#1D0A0C",
         "card2": "#120507", "border": "#7E2A2E",
         "text": "#FFFFFF", "sub": "#F2C9C9", "muted": "#CC9494",
@@ -153,7 +144,6 @@ THEMES = {
 
 _VARSAYILAN_TEMA = "Altin Kral"
 
-# Temalar menusunde gosterilecek 4 secenek (ilk sirada aktif tema).
 TEMA_SECENEKLERI = ["Altin Kral", "Gumus", "Kirmizi", "Zumrut Sarayi"]
 
 
@@ -166,11 +156,8 @@ def save_theme(name):
 def load_theme():
     dj = _load_dj_config()
     name = dj.get("theme", "") or ""
-    # Eski mor tema GUMUS ile degistirildi; kayitli deger sessizce tasinir.
     if name == "Mor Kraliyet":
         name = "Gumus"
-    # Artik yalnizca 4 tema sunuluyor. Eski/ozel bir tema kayitliysa
-    # varsayilan Altin Kral'a donulur.
     return name if name in TEMA_SECENEKLERI else _VARSAYILAN_TEMA
 
 
@@ -178,9 +165,6 @@ def palette(name=None):
     return THEMES[name or load_theme()]
 
 
-# Programda dogrudan yazilmis eski altin tonlari -> hangi tema rolu.
-# Tema degisiminde bu renkler de yeni palete tasinir; boylece mavi,
-# yesil veya mor temada altin kalinti kalmaz.
 _EK_ROL = {
     "#6B4C08": "list_sel",
     "#5A420C": "list_hover",
@@ -190,8 +174,6 @@ _EK_ROL = {
     "#D8B657": "muted",
     "#2A2A2A": "list_bg",
     "#B8B8B8": "border",
-    # Tema disi kalan ara renkler (yesil / lacivert / mor) tek aileye tasinir.
-    # Kaynak renkler bilerek hicbir temanin palet degeriyle cakismaz.
     "#5BD6A0": "green",
     "#16A34A": "green",
     "#15803D": "list_sel",
@@ -204,7 +186,6 @@ _EK_ROL = {
     "#B8860B": "list_sel",
     "#7C3A05": "list_hover",
     "#1D1403": "card2",
-    # Kurulum / lisans ekranlarindaki eski ara tonlar.
     "#1A1204": "text",
     "#D97706": "danger",
     "#FF7B72": "danger",
@@ -247,8 +228,6 @@ def metin_rengi(renk, koyu=None, acik=None):
     except Exception:
         return acik if acik else "#FFF4D6"
 
-# Widget'larin uzerinde su an boyali olan tema. Uygulama acilirken
-# arayuz altin renklerle kurulur; ilk tema uygulamasinda buradan devam edilir.
 _SON_TEMA = _VARSAYILAN_TEMA
 _ILK_UYGULAMA_DONE = False
 
@@ -268,10 +247,7 @@ def _renk_eslemesi(eski_ad, yeni_ad):
             esleme[str(deger).upper()] = yeni[anahtar]
     for kaynak, rol in _EK_ROL.items():
         if rol in yeni:
-            # Rol eslemesi her zaman onceliklidir; sabit renkler yalnizca
-            # tema paletinde karsiligi yoksa (eski altin arayuz) cevrilir.
             esleme.setdefault(kaynak.upper(), yeni[rol])
-    # Durum yesilinin koyu tonu (bantlarda kullanilir).
     esleme.setdefault(
         "#2E7D5B", QColor(yeni["green"]).darker(135).name())
     return esleme
@@ -482,8 +458,6 @@ class _TemaFiltresi(QObject):
                         pass
                 elif (_SON_TEMA != _VARSAYILAN_TEMA
                       and not _tema_haric_mi(obj)):
-                    # Ana pencere acildiktan sonra olusturulan alt widget'lar
-                    # da temaya uysun (ornegin dinamik etiketler).
                     esleme = _renk_eslemesi(_VARSAYILAN_TEMA, _SON_TEMA)
                     _widget_boya(obj, esleme)
                     _placeholder_duzelt(obj, _SON_TEMA)
@@ -517,12 +491,7 @@ def tema_uygula(kok, ad):
         ad = _VARSAYILAN_TEMA
     _filtreyi_kur()
     eski = _SON_TEMA if _SON_TEMA in THEMES else _VARSAYILAN_TEMA
-    # Ilk acilista varsayilan tema secili olsa bile bir kez temizlik
-    # gecisi yapilir; boylece altin arayuzde kalan yesil/lacivert/mor
-    # ara renkler tema ailesine tasinir.
     if eski != ad or not _ILK_UYGULAMA_DONE:
-        # Altin (varsayilan) renkler her zaman hedefe tasinir; boylece
-        # calisma aninda yeniden yazilan eski tonlar da temaya uyar.
         esleme = _renk_eslemesi(_VARSAYILAN_TEMA, ad)
         if eski != _VARSAYILAN_TEMA:
             esleme.update(_renk_eslemesi(eski, ad))
@@ -534,12 +503,9 @@ def tema_uygula(kok, ad):
         if kok is not None and kok not in pencereler:
             pencereler.append(kok)
         for pencere in pencereler:
-            # Tema penceresi kendi karti renklerini korur.
             if pencere.property("tema_haric"):
                 continue
             _agaci_boya(pencere, esleme, ad)
-            # Ust baslik cubugunun yazi rengi zemin parlakligina bagli oldugu
-            # icin canli tema degisiminde yeniden hesaplanir.
             try:
                 for w in pencere.findChildren(QWidget):
                     if isinstance(w, DragBar):
@@ -697,8 +663,6 @@ def gold_pixmap(pix):
     if pix is None or pix.isNull():
         return pix
     img = pix.toImage().convertToFormat(QImage.Format_ARGB32)
-    # Piksel piksel Python dongusu buyuk logolarda ~13 saniye suruyordu;
-    # numpy ile ayni sonuc milisaniyeler icinde alinir.
     try:
         import numpy as np
         w, h = img.width(), img.height()
@@ -722,7 +686,6 @@ def gold_pixmap(pix):
     except Exception:
         pass
 
-    # numpy yoksa eski (yavas ama her yerde calisan) yontem.
     for y in range(img.height()):
         for x in range(img.width()):
             renk = img.pixelColor(x, y)

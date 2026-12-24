@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Radyo Kontrol paneli.
 
 Yetkili nickleri yonetir ve IRC/Okey sunucusunda kullanilabilen
@@ -16,7 +15,7 @@ from core import radyo_yetki
 
 try:
     from ui.dj_theme import palette
-except Exception:  # pragma: no cover - arayuz olmadan calisma
+except Exception:
     def palette():
         return {
             "bg_a": "#120C02", "bg_b": "#2A1D05", "card": "#211703",
@@ -113,7 +112,6 @@ class RadyoKontrolDialog(QDialog):
             % (_YAZI, _MOR, _CYAN, _MAVI, _MOR, _CYAN))
         self._kur()
 
-    # ---------------------------------------------------------------- yapi
     def _kart(self, kenar):
         kart = QFrame()
         kart.setObjectName("kart")
@@ -251,7 +249,6 @@ class RadyoKontrolDialog(QDialog):
         lay.addWidget(aciklama_lbl)
         return kutu
 
-    # ------------------------------------------------------------- islemler
     def _durum(self, metin, renk=_ACIK):
         self.durum_lbl.setText(metin)
         self.durum_lbl.setStyleSheet(

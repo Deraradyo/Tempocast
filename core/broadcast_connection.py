@@ -11,17 +11,11 @@ CONTENT_TYPE_MP3 = "audio/mpeg"
 CONTENT_TYPE_OGG = "application/ogg"
 CONTENT_TYPE_AAC = "audio/aac"
 
-# Canli yayin icin kisa zamanlar: eskiden 10 sn sessiz header + 5 sn
-# prebuffer = 15 sn gecikme vardi. Mikrofon anlik iletilmeli.
 HEADER_TIMEOUT = 1.0
 WRITE_TIMEOUT = 3.0
 _PREBUFFER_SN = 0.2
 _HEADER_OK_SN = 0.35
 
-# Shoutcast v1 admin.cgi, "song" degerini Latin-1/cp1252 olarak yorumlar.
-# UTF-8 baytlari (%C3%BC) gonderildiginde istasyon "SÃ¼perstar" gosterir.
-# Ayrica bazi kaynaklar (yt-dlp baskisi, Windows dosya adi) zaten bozuk
-# "SÃ¼perstar" metnini verir; onu da geri ceviriyoruz.
 _META_MOJIBAKE_ISARETLERI = (
     "Ã", "Â", "â€", "Å", "Ä°", "ÄŸ", "Ä±", "ÅŸ", "Ð", "Ñ",
 )
@@ -59,10 +53,7 @@ def _song_sorgu_degeri(song, server_type):
     """admin.cgi icin 'song' parametresini sunucunun bekledigi kodlamaya cevirir."""
     s = duzelt_meta_metin(song)
     if (server_type or "").strip().lower() != "shoutcast":
-        # Icecast ve Shoutcast v2 metadata UTF-8 bekler.
         return quote(s, safe="")
-    # Shoutcast v1 (DNAS 1.9.x) 'song' degerini Latin-1/cp1252 okur.
-    # cp1252'de olmayan Turkce harfleri en yakin Latin harfine cevir.
     s = "".join(_TR_LATIN_KARSILOGI.get(ch, ch) for ch in s)
     return quote(s, safe="", encoding="cp1252", errors="replace")
 
@@ -218,9 +209,6 @@ class BroadcastConnection:
             self.source_port = self.port + 1
 
     def start(self, reconnect=False, delay=5.0):
-        # Onceki yayin thread'i kapaniyor olabilir. Hemen yeniden baslatma
-        # isteginde eski thread'in bitmesini bekle; aksi halde yeni baglanti
-        # acilmadan "radyo zaten acik" durumuna dusulebiliyor.
         eski = self._thread
         if (eski is not None and eski.is_alive()
                 and eski is not threading.current_thread()):
@@ -237,8 +225,6 @@ class BroadcastConnection:
     def stop(self):
         self._stop_flag = True
         self._reconnect_enabled = False
-        # Baglanti durumunu aninda kapat. Thread'in finally blogunu beklemeden
-        # durum guncellenmezse panel/komutlar radyoyu hala acik saniyor.
         self._alive = False
         self._send_enabled = False
         try:
@@ -262,8 +248,6 @@ class BroadcastConnection:
             return
         with self._lock:
             self._queue.append(chunks)
-            # Eskiden 1024 parca (~47 sn) birikiyordu; canli ses icin kisa
-            # tutulur, geciken parcalar atilir.
             if len(self._queue) > 96:
                 self._queue.popleft()
 
@@ -564,9 +548,6 @@ class BroadcastConnection:
                 raise
 
     def _read_line(self, sock):
-        # SHOUTcast source baglantisinda sunucu cogunlukla yanit GONDERMEZ;
-        # eski kod HEADER_TIMEOUT (10 sn) boyunca bekliyordu. Kisa bir sure
-        # sadece "reddedildi" yanitini yakalamak icin kullanilir.
         buf = b""
         try:
             sock.settimeout(_HEADER_OK_SN)

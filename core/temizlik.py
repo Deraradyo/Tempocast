@@ -11,7 +11,6 @@ import tempfile
 import threading
 import time
 
-# Sadece programin urettigi dosya adlari ve ses/kayit uzantilari.
 _ONCEKLER = ("dj_", "dj_voice_", "dj_anons_", "ircmaster_cmd")
 _UZANTILAR = (".mp3", ".wav", ".wma", ".ogg", ".m4a", ".aac", ".opus",
               ".log", ".txt")
@@ -44,7 +43,6 @@ def temizle(dakika=10):
             os.remove(yol)
             silinen += 1
         except Exception:
-            # Kilitli veya silinemeyen dosya bir sonraki turda yeniden denenir.
             pass
     return silinen
 

@@ -18,7 +18,7 @@ from core.app_paths import resource_path, SURUM_ADI
 
 try:
     from ui.dj_theme import palette
-except Exception:  # pragma: no cover - arayuz olmadan calisma
+except Exception:
     def palette():
         return {
             "bg_a": "#120C02", "bg_b": "#2A1D05", "card": "#211703",
@@ -43,8 +43,6 @@ _BITIS_BEKLE_MS = 4200
 
 
 def eksik_paketler():
-    # Paketleri gercekten import etmek (irc, yt-dlp, pyaudio...) acilista
-    # saniyeler aliyordu. find_spec yalnizca kurulu olup olmadigina bakar.
     eksik = []
     for imp, pip in PAKETLER:
         try:
@@ -257,7 +255,6 @@ class KurulumKontrolEkrani(QWidget):
         kok.setContentsMargins(22, 20, 22, 22)
         kok.setSpacing(14)
 
-        # --- Gold başlık bandı ---
         baslik = QFrame(self)
         baslik.setObjectName("kurHeader")
         baslik.setStyleSheet(
@@ -282,7 +279,6 @@ class KurulumKontrolEkrani(QWidget):
         bl.addWidget(alt)
         kok.addWidget(baslik)
 
-        # --- İlerleme kartı ---
         self._icerik = QFrame(self)
         self._icerik.setObjectName("kurCard")
         self._icerik.setStyleSheet(
@@ -341,7 +337,6 @@ class KurulumKontrolEkrani(QWidget):
         self._listeyi_yenile()
         kok.addWidget(self._icerik, 1)
 
-        # --- Bitişte büyüyen sonuç paneli (başlangıçta gizli) ---
         self._sonuc = QFrame(self)
         self._sonuc.setObjectName("kurSonuc")
         self._sonuc.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -450,7 +445,6 @@ class KurulumKontrolEkrani(QWidget):
                 self._paket_durumlari[pip] = "tamam" if basarili else "hatali"
         self._listeyi_yenile()
 
-        # İlerleme kartı yerini büyük sonuç paneline bırakır.
         self._icerik.hide()
         self._sonuc.show()
         layout = self.layout()

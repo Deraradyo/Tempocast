@@ -48,30 +48,22 @@ if sys.stderr is None:
 _DOWNLOAD_LOCK = threading.Semaphore(3)
 
 
-# YouTube bot dogrulamasini asmak icin denenecek istemciler. None = yt-dlp'nin
-# kendi varsayilan istemcileri (cerez varsa oturum acmis istemciler dahil).
 _ISTEMCILER = (None, "tv_simply", "visionos", "web_safari")
 
-# Cerez okunacak tarayicilar (kurulu olanlar one alinir).
 _TARAYICILAR = ("edge", "chrome", "firefox", "brave", "opera", "vivaldi")
 
-# Son basarili yontem: sonraki aramalarda once o denenir.
 _STRATEJI = None
 _STRATEJI_LOCK = threading.Lock()
 
-# Bot korumasi disindaki hatalarda tum istemcileri denemek gereksizdir.
 _BOT_ISARETLERI = (
     "sign in to confirm", "not a bot", "use --cookies", "confirm you",
     "bot", "429", "too many requests",
 )
 
-# Cerez okunamadi / kilitli hatalarinda bir sonraki tarayiciyi denemek
-# gerekir; bu hatalar "video yok" hatasi gibi kesin degildir.
 _CEREZ_ISARETLERI = (
     "cookie", "cerez", "decrypt", "could not copy", "database",
 )
 
-# YouTube bot duvarina takildiginda bir sure SoundCloud'a oncelik verilir.
 _YT_BOT_SURESI = 300.0
 _YT_BOT_UNTIL = 0.0
 
@@ -182,7 +174,6 @@ def _denemeler():
     for istemci in _ISTEMCILER:
         denemeler.append({"tur": "yok", "deger": None, "istemci": istemci})
 
-    # Son basarili yontemi basa al.
     with _STRATEJI_LOCK:
         onceki = _STRATEJI
     if onceki:
@@ -223,7 +214,6 @@ def _secenekler(deneme):
     if tur == "dosya" and deger:
         opts["cookiefile"] = deger
     elif tur == "tarayici" and deger:
-        # ('chrome',) bicimi yt-dlp tarafindan desteklenir.
         opts["cookiesfrombrowser"] = (deger, )
     istemci = deneme.get("istemci")
     if istemci:
@@ -276,7 +266,6 @@ def _calistir(kaynak, src, indirme, out_dir, baslik=None):
         raise RuntimeError("yt-dlp yuklu degil")
 
     if kaynak == "soundcloud":
-        # SoundCloud YouTube bot korumasindan etkilenmez; tek deneme yeter.
         denemeler = [{"tur": "yok", "deger": None, "istemci": None}]
     else:
         denemeler = _denemeler()
@@ -298,8 +287,6 @@ def _calistir(kaynak, src, indirme, out_dir, baslik=None):
             mesaj = _hata_metni(exc)
             _log("deneme: %s -> %s" % (_deneme_ozeti(deneme), mesaj))
             if kaynak == "youtube" and not _devam_et_mi(mesaj):
-                # Bot korumasi/cerez hatasi degil (video yok, URL
-                # gecersiz...): diger istemciler sonucu degistirmez.
                 break
 
     _strateji_temizle()

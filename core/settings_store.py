@@ -9,9 +9,6 @@ from core.db_store import kv_oku, kv_yaz
 _LOCK = threading.Lock()
 _TABLO = "ayarlar"
 
-# load_config() arayuz kurulurken yuzlerce kez cagriliyor. Her cagride yeni
-# bir SQLite baglantisi acmak acilisi saniyelerce uzatiyordu; bu yuzden son
-# okunan ayarlar ve dosya damgasi bellekte tutulur.
 _CACHE = None
 _CACHE_DAMGA = None
 
@@ -54,7 +51,6 @@ def load_config():
         damga = _dosya_damgasi(yol)
         if _CACHE is not None and damga is not None and damga == _CACHE_DAMGA:
             return _CACHE
-        # Veritabani ilk kez olusuyorsa eski JSON ayarlarini iceri aktar.
         if damga is None:
             eski = _eski_config_oku()
             if eski is not None:

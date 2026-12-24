@@ -6,9 +6,7 @@ import sys
 SURUM = "V38"
 SURUM_ADI = "Okey Radyo v38 Pro Gold"
 
-# Bakim surumu icin ayri veri klasoru (eski kurulumlarla carismamasi icin).
 VERI_KLASORU = "TempocastBakim"
-# Eski surum veri klasorlerinden tasima yapilmaz; tamamen izole calisir.
 ESKI_VERI_KLASORLERI = ()
 
 
@@ -40,7 +38,6 @@ def _eski_klasoru_tasi(hedef):
             return True
         except Exception:
             pass
-        # Klasor kilitliyse (ornegin baska bir kopya acikken) kopyalamayi dene.
         try:
             shutil.copytree(kaynak, hedef)
             return True

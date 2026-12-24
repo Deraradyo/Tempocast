@@ -11,7 +11,7 @@ from core import lisans
 
 try:
     from ui.dj_theme import palette
-except Exception:  # pragma: no cover - arayuz olmadan calisma
+except Exception:
     def palette():
         return {
             "bg_a": "#120C02", "bg_b": "#2A1D05", "card": "#211703",

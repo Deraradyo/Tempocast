@@ -14,9 +14,7 @@ SAMPLE_RATE = 44100
 CHANNELS = 1
 FRAME_SIZE = 2048
 MP3_CHUNK_BYTES = 4096
-# BAS KONUS suresince muzik tamamen kesilmez, %1 seviyede arkada kalir.
 _PTT_MUSIC_LEVEL = 0.01
-# Mikrofon tam blok gelene kadar en fazla bu kadar bekle (klikleri onler).
 _MIC_PULL_WAIT_SEC = 0.025
 
 try:
@@ -45,19 +43,15 @@ except Exception:
     _HAS_NUMPY = False
 
 try:
-    # Cihaz izleyici ile aynı PortAudio kilidini paylaş (paralel init çökmesi).
     from core.audio_devices import _PYAUDIO_LOCK
 except Exception:
     _PYAUDIO_LOCK = threading.RLock()
 
 try:
-    # Cikis cihazi artik config'de saklanmiyor; tek karar merkezi cikis.py.
     import cikis as _cikis
 except Exception:
     _cikis = None
 
-# Mikrofon tamponu 4 saniye tutuyordu; PTT'ye basıldığında bayat oda sesi
-# yayına gidiyordu. 0,25 saniyelik tampon hem gecikmeyi hem artığı sınırlar.
 _MIC_BUFFER_MAX = SAMPLE_RATE // 4
 
 
@@ -146,7 +140,6 @@ class DJEngine:
         self.jingle_title = ""
         self._anons_duck_restore = None
         self._anons_paused_was = None
-        # BAS KONUS suresince sarki duraklatilir, birakilinca ayni yerden surer.
         self._ptt_paused = False
 
         self.ads_enabled = False
@@ -164,8 +157,6 @@ class DJEngine:
 
         self._istek_voice = {}
         self._deferred_song_start = None
-        # Sarki calarken gelen anonslar burada bekler; sarki bitmeden
-        # hicbir anons muzigi bolmez.
         self._anons_kuyrugu = []
         self._sinir_bekliyor = False
 
@@ -178,13 +169,9 @@ class DJEngine:
         self.duck_volume = 0.02
 
         self.duck_current = 1.0
-        # Konuşma başında müzik 0,25 sn boyunca tam sesde kalıyordu.
-        # Daha hızlı duck, ilk hecelerin müzik altında kalmasını önler.
         self.duck_speed_down = 0.25
         self.duck_speed_up = 0.012
 
-        # Sarki gecislerinde sert kesilme olmasin: yeni sarki yavasca
-        # acilir, biten sarki yavasca kapanir (hem yayin hem yerel ses).
         self.fade_in_sec = 1.5
         self.fade_out_sec = 2.5
 
@@ -194,11 +181,6 @@ class DJEngine:
         self._mic_floor = 0.0
         self._mic_floor_missing = True
 
-        # Profesyonel konusma zinciri:
-        # - 85 Hz'de cift kademeli high-pass (24 dB/oct): ruzgar, masa
-        #   titremesi, sebeke ve dis kaynakli dusuk frekanslar kalmaz.
-        # - 9.5 kHz low-pass: mikrofon/hata hissiri ve tiz cıplakligi keser.
-        # - 3 kHz'de hafif varlik (presence) EQ: soz anlasilirligi artar.
         self.mic_hpf_hz = 85.0
         self.mic_lpf_hz = 9500.0
         self.mic_denoise = True
@@ -207,7 +189,6 @@ class DJEngine:
         self.mic_eq = True
         self.mic_comp = True
         self.mic_deesser = True
-        # 50/60 Hz sebeke ugultusu ve katlari dar bantlarla bastirilir.
         self.mic_hum_filter = True
         self._hum_mask = None
         self._noise_psd = None
@@ -217,12 +198,7 @@ class DJEngine:
         self._den_in_tail = None
         self._den_out_carry = None
 
-        # Yanki onleme: lokal dinlemeye giden (mikrofon ONCESI) ses referans
-        # alinir; kulakliktan mikrofona donen ayni ses frekans alaninda
-        # bastirilir. Boylece kendi sesin/kulaklik sesi tekrar yayina gitmez.
         self.mic_echo_cancel = True
-        # Kulaklik kacagi ve oda yankisi daha sert bastirilir; konusma
-        # bantlarinda referans enerjisi yoksa kazanc etkilenmez.
         self.mic_echo_leak = 1.6
         self._echo_ref_buffer = []
         self._echo_ref_lock = threading.Lock()
@@ -253,9 +229,6 @@ class DJEngine:
         self._mic_stream = None
         self._pa = None
         self._pa_thread = None
-        # Mikrofon stream'i tak/cikar sonrasi yeniden acilir. _mic_gen
-        # degistiginde eski MicThread kendi dongusunden cikar; boylece olü
-        # stream'i okumaya devam etmez (programi kapatip acmaya gerek kalmaz).
         self._mic_reopen_lock = threading.RLock()
         self._mic_gen = 0
         self._mic_thread_active = False
@@ -327,8 +300,6 @@ class DJEngine:
     def set_mic_device(self, index):
         eski = getattr(self, "mic_device_index", None)
         self.mic_device_index = index
-        # Ayarlar'dan cihaz secildiğinde stream'i hemen yenile; eski kod
-        # sadece degiskeni degistirir, calisan stream'i kapatmazdi.
         if eski != index and getattr(self, "_running", False):
             self._mic_stream_yenile()
 
@@ -351,8 +322,6 @@ class DJEngine:
             return []
 
     def set_output_device(self, index=None):
-        # Config'den cikis cihazi okunmuyor; cikis.py otokontrol eder.
-        # Gelen index (eski config'den) bilincli olarak yok sayilir.
         self.output_device_index = None
         self._booth_cihazi_yenile()
 
@@ -428,9 +397,6 @@ class DJEngine:
         lokal sesi geçici keserek önlenir (bkz. ``_booth_write``).
         """
         self._cihaz_bilgisi = dict(bilgi or {})
-        # Mikrofon girisi degistiyse (tak/çıkar) stream'i yenile. Bu, lokal
-        # dinleme/cikis ayarlarindan bagimsizdir; mikrofon her zaman acik
-        # tutulur (PTT basinca gecikme olmasin diye).
         giris_imza = self._giris_imza(bilgi)
         ilk_giris = getattr(self, "_giris_imzasi", None) is None
         if giris_imza != self._giris_imzasi:
@@ -453,7 +419,6 @@ class DJEngine:
 
     @staticmethod
     def _wasapi_output_index(hedef_idx=None):
-        # Tek karar merkezi cikis.py - config'den cihaz okunmuyor.
         if _cikis is not None:
             try:
                 idx = _cikis.cikis_index()
@@ -476,12 +441,6 @@ class DJEngine:
                     if wasapi_idx is None:
                         return hedef_idx
 
-                    # "Sistem varsayilani" seciliyken host API'nin kendi
-                    # defaultOutputDevice degerini kullan. PyAudio'nun
-                    # get_device_info_by_index() sonucunda isDefaultOutputDevice
-                    # anahtari BULUNMUYOR; eski mantik bayragi hic bulamadigi
-                    # icin listedeki son cihazi (devre disi bir hoparloru)
-                    # seciyordu. Kulaklik tak-çikar burada bozuluyordu.
                     if hedef_idx is None:
                         try:
                             api = pa.get_host_api_info_by_index(wasapi_idx)
@@ -571,8 +530,6 @@ class DJEngine:
             return None
 
     def _booth_cihazi_yenile(self):
-        # Izleyici ve arayuz ayni anda yenileme yapabilir; tek lock ile
-        # stream'in iki kez kapatilip acilmasi (klik/kesik) onlenir.
         with self._booth_refresh_lock:
             try:
                 if not getattr(self, "_running", False):
@@ -584,7 +541,6 @@ class DJEngine:
                 pass
 
     def _cikis_cihaz_indeksi(self):
-        # Cikis cihazi config'de tutulmuyor; daima cikis.py'den sorulur.
         if _cikis is not None:
             idx = _cikis.cikis_index()
             if idx is not None:
@@ -624,8 +580,6 @@ class DJEngine:
                     self.conn.send_bytes(tail)
             except Exception:
                 pass
-        # Yayin kapatilinca calan sarki durumunu temizle. Aksi halde bir
-        # sonraki baslatmada eski sarki kaldigi yerden devam edebiliyor.
         with self._lock:
             self._frames = None
             self._frame_pos = 0
@@ -687,8 +641,6 @@ class DJEngine:
                 self._invalidate_preload()
                 if self._load_current():
                     return True
-                # Bozuk sarki kuyruktan cikarildi; bir sonraki normal
-                # sarkiyi denemek icin donguye devam et.
                 if len(self.queue) >= onceki:
                     break
             self.on_status("Calinabilecek sarki bulunamadi")
@@ -759,8 +711,6 @@ class DJEngine:
             self.on_status(f"Mikrofon acilamadi: {e}")
 
     def _mic_loop(self, gen=None):
-        # Mikrofon thread'i de calma/broadcast thread'leri gibi oncelikli
-        # olsun; CPU yukunde blok dusmesi (kesik konusma) onlenir.
         try:
             from core.oncelik import ses_thread_oncelik
             ses_thread_oncelik(True)
@@ -785,8 +735,6 @@ class DJEngine:
             except Exception:
                 hata += 1
                 if hata >= 3:
-                    # Cihaz cikarildi/ölü stream: programi kapatmadan yenile.
-                    # Eski thread kendini join etmesin diye ayri thread acilir.
                     threading.Thread(
                         target=self._mic_stream_yenile, daemon=True,
                         name="MicYenile").start()
@@ -799,7 +747,6 @@ class DJEngine:
             return
         with self._mic_reopen_lock:
             eski_thread = self._pa_thread
-            # Nesli once degistir: eski dongu bir sonraki kontrolunde cikar.
             self._mic_gen += 1
             self._mic_thread_active = False
             with _PYAUDIO_LOCK:
@@ -929,14 +876,9 @@ class DJEngine:
     def set_mic(self, active):
         active = bool(active)
         if active and not self.mic_active:
-            # PTT'ye basıldığında birikmiş bayat oda sesini ve eski gürültü
-            # profilini at; yalnızca canlı konuşma yayına gitsin.
             with self._mic_lock:
                 self._mic_buffer.clear()
             self._reset_mic_dsp()
-            # BAS KONUS: muzik durmaz, %1'e iner; mikrofon one cikar.
-            # Sarki normal akista devam ettigi icin birakinca kendiliğinden
-            # kaldigi yerden duyulmaya devam eder.
             self._ptt_paused = True
             self.duck_current = _PTT_MUSIC_LEVEL
             self.on_status(
@@ -1002,7 +944,7 @@ class DJEngine:
 
     def _reset_mic_dsp(self):
         """PTT başında eski gürültü geçmişini sıfırla."""
-        self.mic_hpf = [0.0, 0.0, 0.0, 0.0]   # iki high-pass kademesi
+        self.mic_hpf = [0.0, 0.0, 0.0, 0.0]
         self.mic_lpf = [0.0, 0.0]
         self._mic_floor = 0.0
         self._mic_floor_missing = True
@@ -1069,7 +1011,6 @@ class DJEngine:
         self._hp2, self._hp2_a0 = hp, hp_a0
         self._lp, self._lp_a0 = biquad(self.mic_lpf_hz, False)
 
-        # 3 kHz / +3 dB / Q=1.0: radyo konusmasi icin anlasilirlik bandi.
         f0 = 3000.0
         A = 10 ** (3.0 / 40.0)
         w0 = 2.0 * math.pi * f0 / fs
@@ -1109,10 +1050,8 @@ class DJEngine:
 
             win = self._den_win
             x_new = _np.asarray(vals, dtype=_np.float32) / 32768.0
-            # Önceki girdinin son yarısı + yeni blok -> 2 çerçeve üretilecek.
             stream = _np.concatenate((self._den_in_tail, x_new))
 
-            # Yankı referansı da aynı WOLA örtüşmesiyle hizalanır.
             rstream = None
             if self.mic_echo_cancel and ref is not None and _HAS_NUMPY:
                 try:
@@ -1128,15 +1067,11 @@ class DJEngine:
                 except Exception:
                     rstream = None
 
-            # Sebeke ugultusu: 50 Hz (TR) ve 60 Hz (USB/ground loop) + katlari.
-            # Cok dar bantlar bastirilir; konusma (300 Hz ustu) etkilenmez.
             hum_mask = None
             if getattr(self, "mic_hum_filter", False):
                 if (self._hum_mask is None
                         or len(self._hum_mask) != N // 2 + 1):
                     mask = _np.ones(N // 2 + 1, dtype=_np.float32)
-                    # FFT cozunurlugu ~21.5 Hz/bin; frekans toleransi yerine
-                    # en yakin bin ve komsulari bastirilir (kacan harmonik olmaz).
                     adim = SAMPLE_RATE / float(N)
                     for taban in (50.0, 60.0):
                         for k in range(1, 7):
@@ -1156,14 +1091,12 @@ class DJEngine:
             pos = 0
             while pos + N <= len(stream):
                 frame = stream[pos:pos + N]
-                basla = pos          # döngü içinde pos bir sonraki konum
+                basla = pos
                 pos += H
                 spec = _np.fft.rfft(frame * win)
                 p = spec.real * spec.real + spec.imag * spec.imag + 1e-12
                 mean_p = float(p.mean())
                 if self._noise_psd is None:
-                    # Ilk cerceve konusma icerebilir; tamamini gurultu
-                    # profili yaparsak ilk sozler bastirilir. Dusuk baslangic.
                     self._noise_psd = p.copy() * 0.25
                     self._noise_power = mean_p * 0.25
                 elif mean_p < max(self._noise_power * 1.5, 1e-10):
@@ -1173,18 +1106,15 @@ class DJEngine:
                     self._noise_psd *= 0.9997
 
                 gain = 1.0 - (1.2 * self._noise_psd) / p
-                # Zemin 0.04 (-28 dB) sesi boguyordu; 0.18 ile konusma korunur.
                 _np.clip(gain, 0.18, 1.0, out=gain)
                 prev = self._noise_gain_prev
                 if prev is None or prev.shape != gain.shape:
                     self._noise_gain_prev = gain.copy()
                 else:
-                    # Zaman yumuşatması: müzikal gürültü (chirp) oluşmasın.
                     _np.maximum(gain, prev * 0.82, out=gain)
                     self._noise_gain_prev = gain.copy()
 
                 if not self.mic_denoise:
-                    # Sadece ugultu filtresi acik: gurultu siyirma yapilmaz.
                     gain[:] = 1.0
 
                 if rstream is not None:
@@ -1194,7 +1124,6 @@ class DJEngine:
                             R = _np.fft.rfft(rframe * win)
                             see = float(self.mic_echo_leak) * (
                                 R.real * R.real + R.imag * R.imag)
-                            # Referansın olduğu bantta mikrofon kazancını indir.
                             ge = p / (p + see + 1e-12)
                             prev_e = self._echo_gain_prev
                             if prev_e is None or prev_e.shape != ge.shape:
@@ -1210,7 +1139,7 @@ class DJEngine:
                 if hum_mask is not None:
                     gain = gain * hum_mask
                 y = _np.fft.irfft(spec * gain, n=N) * win
-                parcalar.append(y[:H] + carry)   # overlap-add
+                parcalar.append(y[:H] + carry)
                 carry = y[H:]
 
             self._den_in_tail = stream[-H:].copy()
@@ -1240,18 +1169,13 @@ class DJEngine:
         peak = max(1.0, max(abs(v) for v in floats))
 
         if self._mic_floor_missing:
-            # Ilk blok konusma olabilir; esik konusmanin ustunde kalmasin.
             self._mic_floor = min(float(peak) * 0.50, 250.0)
             self._mic_floor_missing = False
         elif peak < self._mic_floor:
             self._mic_floor = self._mic_floor * 0.90 + peak * 0.10
         elif peak < 1200.0:
-            # Surekli dusuk seviyeli oda/kulaklik arka plani: tabani cabuk
-            # takip et, gate dis sesi konusma sanip acmasin.
             self._mic_floor = self._mic_floor * 0.95 + peak * 0.05
         else:
-            # Gercek konusmada taban yavas buyur; uzun konusmada esik
-            # 900'u gecip sessiz bir mikrofona donmesin.
             self._mic_floor = min(
                 self._mic_floor * 0.999 + peak * 0.001, 900.0)
 
@@ -1272,8 +1196,6 @@ class DJEngine:
         filtreli = []
         ekle = filtreli.append
         for v in floats:
-            # Cift kademeli high-pass: dis/dusuk frekans sesleri 24 dB/oct
-            # ile surelir, 85 Hz ustundeki konusma korunur.
             y1 = (hb0 * v + hd1) / hpa0
             hd1 = hb1 * v - ha1 * y1 + hd2
             hd2 = hb2 * v - ha2 * y1
@@ -1295,8 +1217,6 @@ class DJEngine:
 
         temiz = self._denoise_block(filtreli, ref=ref)
 
-        # Dinamik de-esser: saptanan tizlikte sinyali iki kademeli 6.5 kHz
-        # alçak geçirene yumusacik karistirir; 3 kHz presence bandi korunur.
         if self.mic_deesser:
             a = getattr(self, "_deesser_a", 0.65)
             lp1 = self._deesser_lp1
@@ -1318,14 +1238,12 @@ class DJEngine:
             self._deesser_env = env
             temiz = ds
 
-        # Histerezisli, yumuşak geçişli noise gate (kesik kesik konuşma yok).
         rms = math.sqrt(sum(v * v for v in temiz) / max(1, n))
         taban = max(self._mic_floor * 1.4, 30.0)
         acilis = taban * (0.75 if self.mic_denoise else 1.0)
         if not self._gate_open and rms > acilis:
             self._gate_open = True
-            self._gate_hold = 4          # ~180 ms: hece aralarinda kapani
-            # BAS KONUS'a basilan ilk hece yumusatilmadan direk yayina gider.
+            self._gate_hold = 4
             self._gate_env = 1.0
         elif self._gate_open:
             if rms < acilis * 0.55:
@@ -1344,8 +1262,6 @@ class DJEngine:
         g = self.mic_boost * self.mic_gain * self._gate_env
         out = [v * g for v in temiz]
 
-        # Yumusak kompresor (3:1): patlamalari ve mesafe degisimlerini
-        # dengelemeden sert kisik ses uretmeden seviyeyi sabitler.
         if self.mic_comp:
             env = self._comp_env
             komprese = []
@@ -1368,8 +1284,6 @@ class DJEngine:
             out_rms = math.sqrt(sum(v * v for v in out) / max(1, n))
             if out_rms > 1.0:
                 istenen = min(4.0, max(0.35, (0.20 * 32768.0) / out_rms))
-                # Toparlanma 0.03 (~1,5 sn) oldugu icin bir patlama sonrasi
-                # ses uzun sure kisik kaliyordu; 0.10 ile cabuk normale doner.
                 k = 0.20 if istenen < self._agc_gain else 0.10
                 self._agc_gain += (istenen - self._agc_gain) * k
             out = [v * self._agc_gain for v in out]
@@ -1577,8 +1491,6 @@ class DJEngine:
             return False
         with self._lock:
             self._anons_kuyrugu.append((frames, title, bool(mute_music)))
-            # Cok birikirse en eski anonsu dusur; sarkilar arka arkaya
-            # anonsa bogulmasin.
             while len(self._anons_kuyrugu) > 6:
                 self._anons_kuyrugu.pop(0)
         return True
@@ -1592,8 +1504,6 @@ class DJEngine:
         if self.ad_active and self.jingle_frames is not None:
             self._pending_voice_anons = (frames, title, bool(mute_music))
             return True
-        # Sarki caliyorsa anonsu hemen baslatma; sarki bitince cal.
-        # Duraklatilmis yayinda sarki "calmiyor" sayilir; anons hemen girsin.
         with self._lock:
             sarki_caliyor = (not self.paused
                              and self._frames is not None
@@ -1608,7 +1518,6 @@ class DJEngine:
         """TTS ilk parçasi gelmeden anonsu baslatir; parcalar sonradan eklenir."""
         if not self.voice_anons_enabled:
             return False
-        # Sarki calarken canli akis baslatma; anons kuyruga alinacak.
         with self._lock:
             if (not self.paused and self._frames is not None
                     and self._frame_pos < len(self._frames)):
@@ -1622,12 +1531,8 @@ class DJEngine:
     def append_voice_anons_frames(self, frames):
         if not frames or self.jingle_frames is None:
             return False
-        # Akis bittiyse veya baska bir jingle ile degistirildiyse gec gelen
-        # parcalari yanlis anonsa ekleme.
         if self._voice_stream_done:
             return False
-        # Ilk parca gelene kadar calma dongusu sessizlik uretip jingle_pos'u
-        # ilerletir. Yeni sesi tam o noktaya hizalamak icin arayi sifirla doldur.
         eksik = self.jingle_pos - len(self.jingle_frames)
         if eksik > 0:
             self.jingle_frames.extend([0.0] * eksik)
@@ -1640,14 +1545,10 @@ class DJEngine:
     def _start_voice_anons_now(self, frames, title, mute_music=False,
                                stream=False):
         if self._running and self.paused:
-            # Manuel/kullanici pause'u anons bitince geri yuklenir.
-            # BAS KONUS artik paused kullanmiyor, bu yuzden sadece True.
             self._anons_paused_was = True
             self.paused = False
         else:
             self._anons_paused_was = None
-        # Gelen mesaj anonslarinda muzik tamamen durur; diger anonslarda
-        # arka planda kisik kalir. Bitis deger geri yuklenir.
         hedef = 0.0 if mute_music else 0.03
         self._anons_duck_restore = self.jingle_duck_min
         self.jingle_duck_min = hedef
@@ -1701,8 +1602,6 @@ class DJEngine:
             self._restore_anons_duck()
             self.on_single_state(False, jtitle)
             self.on_status("Sesli anons kapatildi (aninda).")
-            # Sarki gecisi anonsu durdurulduysa yayin sessizlikte kalmasin;
-            # siradaki sarkiya devam et.
             if sinirda:
                 try:
                     if (self.auto_dj or self.first_istek_index() is not None
@@ -1728,9 +1627,6 @@ class DJEngine:
         if self._anons_paused_was is not None:
             self.paused = self._anons_paused_was
             self._anons_paused_was = None
-        # BAS KONUS artik muzigi duraklatmiyor; sadece duck'ı %1'de tutuyor.
-        # ptt_paused iken _play_loop zaten seviyeyi sabitliyor, burada
-        # paused=açmak yanlis olur.
 
     @property
     def jingle_active(self):
@@ -1848,10 +1744,8 @@ class DJEngine:
         self.on_song_change(title)
 
     def _jingle_bitti_aftermath(self):
-        # Sarki bitti, anonslar caliyor: once kalan anonslar, sonra sarki.
         if self._sinir_bekliyor:
             if self.jingle_frames is not None:
-                # Baska bir anons araya girdi; once onun bitmesini bekle.
                 return
             if self._sinirda_anons_baslat():
                 return
@@ -1884,7 +1778,6 @@ class DJEngine:
             else:
                 frames, title = bekleyen
                 mute = False
-            # Reklamdan sonra da sarkiyi kesme; anonsu sinirda cal.
             self.enqueue_voice_anons(frames, title, mute)
             self._flush_deferred_song_change()
             return
@@ -1950,11 +1843,9 @@ class DJEngine:
                         return i
                 self._zorla_yol = None
             if self.auto_dj:
-                # OTO DJ acikken liste karma (rastgele) calar.
                 import random
                 self._planned_index = random.randrange(len(self.queue))
             else:
-                # OTO DJ kapaliyken liste bastan sona sirali calar.
                 base = self.current_index if self.current_index >= 0 else -1
                 self._planned_index = (base + 1) % len(self.queue)
             return self._planned_index
@@ -2055,8 +1946,6 @@ class DJEngine:
                 self._frames = None
                 self.current = None
                 self.current_index = -1
-                # Onceki sesli anons akisi varsa kapat; gec gelen parcalar
-                # bu yeni jingle'a eklenmesin.
                 self._voice_stream_done = True
                 self._anons_paused_was = None
                 self.paused = False
@@ -2143,7 +2032,6 @@ class DJEngine:
         if toplam <= 0:
             return 1.0
         pos = max(0, self._frame_pos)
-        # Cok kisa parcalarda fade suresi parcanin kendisini asmasin.
         sinir = max(1, toplam // 4)
         fi = min(int(self.fade_in_sec * SAMPLE_RATE), sinir)
         fo = min(int(self.fade_out_sec * SAMPLE_RATE), sinir)
@@ -2219,7 +2107,6 @@ class DJEngine:
 
                     talking = self.is_talking
                     if self._ptt_paused:
-                        # BAS KONUS: muzik %1'de sabit kalsin, mikrofon one ciksin.
                         self.duck_current = _PTT_MUSIC_LEVEL
                     elif talking and self.duck_enabled:
                         self.duck_current -= self.duck_speed_down
@@ -2274,19 +2161,12 @@ class DJEngine:
                                 "Single/reklam bitti, sarki sesi acildi.")
                             self._jingle_bitti_aftermath()
 
-                    # Yanki referansi: lokal dinlemeye/hoparlore giden ses.
-                    # Anons da referansa girer (mikrofona kacan anonsu bastirir).
                     self._push_echo_ref(mix_src)
-                    # Muzik + jingle/TTS ayni referansta: lokal dinlemede de
-                    # anons ve reklam duyulsun (yayinla birebir ayni mix).
                     booth_src = mix_src
                     if talking:
                         mic_ref = self._pull_echo_ref()
                         mic = self._process_mic(self._pull_mic(), ref=mic_ref)
                         mixed = _soft_limit(_mix_pcm(mix_src, mic, 1.0, 1.0))
-                        # Kulaklikta kendi sesini duyabilmek icin mikrofon
-                        # lokal dinlemeye de karisir. Hoparlor geri beslemesi
-                        # _booth_write icinde cihaz turune gore kesilir.
                         booth = _soft_limit(_mix_pcm(booth_src, mic, 1.0, 1.0))
                     else:
                         mixed = mix_src
@@ -2332,7 +2212,6 @@ class DJEngine:
                     self.on_status("Sarki durduruldu - yayin sessizlik ile suruyor.")
                     continue
                 self.mark_current_played()
-                # Once bekleyen anonslari cal; hicbir anons sarkiyi bolmesin.
                 if self._sinirda_anons_baslat():
                     continue
                 if not self.paused and (self.auto_dj or
@@ -2378,8 +2257,6 @@ class DJEngine:
 
     def _play_silence(self, block_dur, jingle=False):
         silence = [0] * FRAME_SIZE
-        # PTT duraklatmasinda duck'ı dusuk tut; birakinca muzik yumusacik
-        # yukselecek. Diger sessizlik durumlarinda eski davranis korunur.
         if not self._ptt_paused:
             self.duck_current = 1.0
         out = silence
@@ -2408,11 +2285,7 @@ class DJEngine:
                 self._jingle_bitti_aftermath()
         else:
             self.music_level = max(0.0, self.music_level - 0.03)
-        # Duraklatılmış yayında da PTT çalışmalı (önceden mikrofon sessizdi).
-        # Referans mikrofon karışımından önceki lokal sestir (yankı kaynağı).
         self._push_echo_ref(out)
-        # Jingle/TTS lokal dinlemede de duyulsun; sarki yokken tek ses
-        # kaynagi anons oldugu icin referansin kendisi kullanilir.
         booth_base = out
         if self.is_talking:
             mic_ref = self._pull_echo_ref()
@@ -2437,10 +2310,6 @@ class DJEngine:
             time.sleep(0.001)
 
     def _pull_mic(self):
-        # Mikrofon thread'i 2048'lik bloklar uretir. Calma dongusu ile
-        # aralarindaki kucuk zaman sapmasi eksik blok uretir; karisim
-        # gerisini sessizlikle doldurduğu icin saniyede ~21 klik (pit pit)
-        # duyulur. Tam blok gelene kadar kisa sure bekle.
         son = time.monotonic() + _MIC_PULL_WAIT_SEC
         while True:
             with self._mic_lock:
@@ -2453,9 +2322,6 @@ class DJEngine:
                     out = self._mic_buffer[:FRAME_SIZE]
                     del self._mic_buffer[:len(out)]
                 if len(out) < FRAME_SIZE:
-                    # Sifir dolgusu ani 0'a atlayip geri donerek klik uretir.
-                    # Son ornegi tutmak (sample-and-hold) yumusak kalir;
-                    # high-pass filtre olusan DC'yi zaten temizler.
                     out = list(out) + ([out[-1]] if out else [0]) * (
                         FRAME_SIZE - len(out))
                 break
@@ -2489,9 +2355,6 @@ class DJEngine:
     def _booth_write(self, int_list):
         if self.booth_mute or not self._booth_opened:
             return
-        # Hoparlör kullanılırken PTT açıkken lokal sesi kes: mikrofon
-        # hoparlörden gelen müziği alıp yankı yapmasın. Kulaklıkta bu
-        # gerekmez, konuşurken de müzik duyulmaya devam eder.
         bilgi = getattr(self, "_cihaz_bilgisi", None) or {}
         if bilgi.get("hoparlor") and not bilgi.get("kulaklik"):
             if self.is_talking:

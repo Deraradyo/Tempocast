@@ -279,7 +279,7 @@ class _ResimDialog(QDialog):
         p.end()
         super().paintEvent(ev)
 
-    def _kart(self, baslik, alt_metin=None):
+    def _kart(self, baslik):
         kart = QFrame()
         kart.setObjectName("modcard")
         kart.setStyleSheet(_MOD_CARD_SS)
@@ -298,11 +298,6 @@ class _ResimDialog(QDialog):
             t.setStyleSheet(_MOD_SECT_SS)
             hd.addWidget(t)
             hd.addStretch(1)
-            if alt_metin:
-                a = QLabel(alt_metin)
-                a.setStyleSheet("font-size: 14px; font-weight: 600; color: %s;"
-                                % palette()["sub"])
-                hd.addWidget(a)
             kv.addLayout(hd)
         return kart, kv
 
@@ -517,17 +512,6 @@ class DjSettingsDialog(_ResimDialog):
 
         head = QHBoxLayout()
         head.setSpacing(12)
-        bar = QFrame()
-        bar.setFixedSize(5, 44)
-        bar.setStyleSheet("background:#D4AF37; border-radius:3px; border:none;")
-        head.addWidget(bar)
-        tbox = QVBoxLayout()
-        tbox.setSpacing(2)
-        title = QLabel("DJ Yayin Ayarlari")
-        title.setStyleSheet(
-            "font-size: 26px; font-weight: 800; color: #FFF4D6; padding: 0;")
-        tbox.addWidget(title)
-        head.addLayout(tbox)
         head.addStretch(1)
         self.lisans_btn = QPushButton("LISANS BILGILERI")
         self.lisans_btn.setMinimumWidth(200)
@@ -538,8 +522,6 @@ class DjSettingsDialog(_ResimDialog):
             " border: 1px solid #D4AF37; }"
             "QPushButton:hover { background: #D4AF37; }"
             % metin_rengi("#D4AF37"))
-        self.lisans_btn.setToolTip(
-            "Lisans bilgilerini ayri pencerede gosterir / dogrular")
         self.lisans_btn.clicked.connect(self._on_lisans_bilgi)
         head.addWidget(self.lisans_btn)
         root.addLayout(head)
@@ -564,7 +546,7 @@ class DjSettingsDialog(_ResimDialog):
         cl.setSpacing(14)
         self._scroll_container = container
 
-        kart, kv = self._kart("BAGLANTI", "Icecast2 / Shoutcast sunucu bilgileri")
+        kart, kv = self._kart("BAGLANTI")
         g = QFormLayout()
         g.setHorizontalSpacing(16)
         g.setVerticalSpacing(12)
@@ -576,11 +558,7 @@ class DjSettingsDialog(_ResimDialog):
         self.type_combo.setMinimumHeight(46)
         self.type_combo.addItem("Icecast2", "icecast")
         self.type_combo.addItem("SHOUTcast v1", "shoutcast")
-        self.type_combo.addItem("SHOUTcast v2 (tek port)", "shoutcast2")
-        self.type_combo.setToolTip(
-            "Icecast2: baglanti portu + /mount kullanir.\n"
-            "SHOUTcast v1: kaynak portu = port + 1\n"
-            "SHOUTcast v2 (tek port): ayni port")
+        self.type_combo.addItem("SHOUTcast v2", "shoutcast2")
 
         self.host_edit = QLineEdit()
         self.host_edit.setPlaceholderText("orn: 82.1.20.5")
@@ -599,21 +577,16 @@ class DjSettingsDialog(_ResimDialog):
         self.djname_edit.setPlaceholderText("DJ adi")
         self.djname_edit.setStyleSheet(_MOD_FIELD_SS)
         self.slogan_edit = QLineEdit()
-        self.slogan_edit.setPlaceholderText("Slogan / aciklama")
+        self.slogan_edit.setPlaceholderText("Slogan")
         self.slogan_edit.setStyleSheet(_MOD_FIELD_SS)
 
         self.eglence_aktif_cb = QCheckBox("Eglence bot aktif")
         self.eglence_aktif_cb.setStyleSheet(_MOD_CHK_SS)
         self.eglence_aktif_cb.setChecked(True)
-        self.eglence_aktif_cb.setToolTip(
-            "Isaretliyse !soz ve !kismet komutlari calisir. "
-            "Isaretli degilse eglence botu durur.")
 
         self.eglence_sahip_edit = QLineEdit()
         self.eglence_sahip_edit.setPlaceholderText("Bot sahibi nick")
         self.eglence_sahip_edit.setStyleSheet(_MOD_FIELD_SS)
-        self.eglence_sahip_edit.setToolTip(
-            "Sadece bu nick !sil No:<no> ile baska kullaniciyin sozunu silebilir.")
 
         for lbl, w in [
             ("Sunucu Turu", self.type_combo),
@@ -628,12 +601,11 @@ class DjSettingsDialog(_ResimDialog):
             ll.setStyleSheet(_MOD_LABEL_SS)
             g.addRow(ll, w)
 
-        self.auto_check = QCheckBox(
-            "Oto-baglan (5 sn) - sunucu keserse tekrar baglan")
+        self.auto_check = QCheckBox("Oto-baglan")
         self.auto_check.setStyleSheet(_MOD_CHK_SS)
 
         g.addRow("", self.eglence_aktif_cb)
-        _lbl_eglence_sahip = QLabel("Eglence Sahip Nick")
+        _lbl_eglence_sahip = QLabel("Eglence Sahip")
         _lbl_eglence_sahip.setStyleSheet(_MOD_LABEL_SS)
         g.addRow(_lbl_eglence_sahip, self.eglence_sahip_edit)
 
@@ -656,7 +628,7 @@ class DjSettingsDialog(_ResimDialog):
         kv.addLayout(g)
         cl.addWidget(kart)
 
-        dev_kart, dv = self._kart("CIHAZ", "Kulaklik & bluetooth cikisi")
+        dev_kart, dv = self._kart("CIHAZ")
         d = QFormLayout()
         d.setHorizontalSpacing(16)
         d.setVerticalSpacing(12)
@@ -667,22 +639,12 @@ class DjSettingsDialog(_ResimDialog):
             _MOD_COMBO_SS.format(arrow=_combo_arrow_path()))
         self.output_combo.setMinimumHeight(46)
         self.output_combo.setMaximumWidth(560)
-        self.output_combo.addItem(
-            "Otomatik - Windows varsayilani (kulaklik/hoparlor)", None)
+        self.output_combo.addItem("Otomatik", None)
         self.output_combo.setCurrentIndex(0)
         self.output_combo.setEnabled(False)
-        self.output_combo.setToolTip(
-            "Cikis cihazi config'e kaydedilmez. cikis.py her aciliste ve "
-            "kulaklik tak/cikar oldugunda Windows'un varsayilan cihazini "
-            "otomatik kullanir.")
 
-        self.bt_check = QCheckBox(
-            "Bluetooth kulaklik varsa otomatik ona yonlen")
+        self.bt_check = QCheckBox("Bluetooth otomatik")
         self.bt_check.setStyleSheet(_MOD_CHK_SS)
-        self.bt_check.setToolTip(
-            "Etkinse: bagli bir Bluetooth kulaklik/headset algilandiginda "
-            "ses otomatik oraya gider; kulaklik bagli degilse sistem "
-            "varsayilani/ustte sectiginiz cihaz kullanilir.")
 
         ol = QLabel("Cikis Cihazi")
         ol.setStyleSheet(_MOD_LABEL_SS)
@@ -691,8 +653,7 @@ class DjSettingsDialog(_ResimDialog):
         dv.addLayout(d)
         cl.addWidget(dev_kart)
 
-        ind_kart, iv = self._kart(
-            "INDIRME", "YouTube dogrulamasi ve SoundCloud yedegi")
+        ind_kart, iv = self._kart("INDIRME")
         ind = QFormLayout()
         ind.setHorizontalSpacing(16)
         ind.setVerticalSpacing(12)
@@ -700,25 +661,17 @@ class DjSettingsDialog(_ResimDialog):
 
         self.cerez_edit = QLineEdit()
         self.cerez_edit.setReadOnly(True)
-        self.cerez_edit.setPlaceholderText(
-            "Otomatik: tarayici cerezleri (Edge/Chrome/Firefox) denenir")
+        self.cerez_edit.setPlaceholderText("cookies.txt")
         self.cerez_edit.setStyleSheet(_MOD_FIELD_SS)
 
-        self.cerez_btn = QPushButton("COOKIES.TXT SEC")
+        self.cerez_btn = QPushButton("SEC")
         self.cerez_btn.setStyleSheet(_MOD_GHOST_SS)
         self.cerez_btn.setCursor(Qt.PointingHandCursor)
-        self.cerez_btn.setToolTip(
-            "YouTube'da oturum actiginiz tarayicidan disa aktardiginiz "
-            "cookies.txt dosyasini secin. Dosya programin veri klasorune "
-            "kopyalanir ve indirmelerde kullanilir.")
         self.cerez_btn.clicked.connect(self._cerez_sec)
 
         self.cerez_temiz_btn = QPushButton("TEMIZLE")
         self.cerez_temiz_btn.setStyleSheet(_MOD_GHOST_SS)
         self.cerez_temiz_btn.setCursor(Qt.PointingHandCursor)
-        self.cerez_temiz_btn.setToolTip(
-            "Kayitli cookies.txt dosyasini kaldirir; tarayici cerezleri "
-            "otomatik denenmeye devam eder.")
         self.cerez_temiz_btn.clicked.connect(self._cerez_sil)
 
         cerez_satir = QHBoxLayout()
@@ -732,7 +685,7 @@ class DjSettingsDialog(_ResimDialog):
         self.cerez_durum.setStyleSheet(
             "color:#D3AE55; font-size:13px; background:transparent;")
 
-        cl_lbl = QLabel("YouTube Cerez Dosyasi")
+        cl_lbl = QLabel("Cerez")
         cl_lbl.setStyleSheet(_MOD_LABEL_SS)
         ind.addRow(cl_lbl, cerez_satir)
         ind.addRow("", self.cerez_durum)
@@ -799,14 +752,7 @@ class DjSettingsDialog(_ResimDialog):
             yol = ""
         self._cerez_yolu = yol
         self.cerez_edit.setText(yol)
-        if yol:
-            self.cerez_durum.setText(
-                "Cerez dosyasi hazir. YouTube bot dogrulamasi asilirken bu "
-                "dosya kullanilir.")
-        else:
-            self.cerez_durum.setText(
-                "Cerez secilmedi. Tarayici cerezleri otomatik denenir; "
-                "YouTube olmazsa SoundCloud yedegi devreye girer.")
+        self.cerez_durum.setText("Hazir" if yol else "Secilmedi")
 
     def _cerez_sec(self):
         dosya, _ = QFileDialog.getOpenFileName(
@@ -821,8 +767,7 @@ class DjSettingsDialog(_ResimDialog):
             shutil.copyfile(dosya, hedef)
             self._cerez_yolu = hedef
             self.cerez_edit.setText(hedef)
-            self.cerez_durum.setText(
-                "Cerez dosyasi kaydedildi; indirmelerde kullanilacak.")
+            self.cerez_durum.setText("Kaydedildi")
             _save_dj_config({"youtube_cookies": hedef})
         except Exception as exc:
             QMessageBox.warning(
@@ -832,8 +777,7 @@ class DjSettingsDialog(_ResimDialog):
     def _cerez_sil(self):
         self._cerez_yolu = ""
         self.cerez_edit.setText("")
-        self.cerez_durum.setText(
-            "Cerez dosyasi kaldirildi. Tarayici cerezleri otomatik denenir.")
+        self.cerez_durum.setText("Kaldirildi")
         try:
             from core.app_paths import data_dir
             for ad in ("cookies.txt", "cerez.txt"):
@@ -883,12 +827,12 @@ class LisansBilgiDialog(QDialog):
         self.setWindowTitle("Lisans Bilgileri")
         try:
             from core.ekran_yardimi import boyut_ayarla
-            _w, _h = boyut_ayarla((560, 470))
-            self.setMinimumSize(min(520, _w), min(430, _h))
+            _w, _h = boyut_ayarla((480, 300))
+            self.setMinimumSize(min(440, _w), min(270, _h))
             self.resize(_w, _h)
         except Exception:
-            self.setMinimumSize(520, 430)
-            self.resize(560, 470)
+            self.setMinimumSize(440, 270)
+            self.resize(480, 300)
         self.setStyleSheet(theme_qss())
 
         k = lisans_mod.kayitli()
@@ -897,7 +841,7 @@ class LisansBilgiDialog(QDialog):
         root.setContentsMargins(30, 24, 30, 24)
         root.setSpacing(16)
 
-        grp = QGroupBox("Lisans Bilgileri")
+        grp = QGroupBox()
         grp.setStyleSheet(_GRP_SS)
         g = QFormLayout(grp)
         g.setHorizontalSpacing(18)
@@ -922,8 +866,7 @@ class LisansBilgiDialog(QDialog):
         btn_row.addWidget(self._lg_btn)
         btn_row.addStretch(1)
 
-        self._lg_durum = QLabel(
-            "GitHub k55.txt uzerinden lisans dogrulamasi icin tiklayin.")
+        self._lg_durum = QLabel("")
         self._lg_durum.setWordWrap(True)
         self._lg_durum.setStyleSheet(_INFO_MUTE_SS)
 
@@ -949,7 +892,7 @@ class LisansBilgiDialog(QDialog):
 
     def _on_lisans_dogrula(self):
         self._lg_btn.setDisabled(True)
-        self._lg_durum.setText("GitHub k55.txt uzerinden dogrulaniyor...")
+        self._lg_durum.setText("Dogrulaniyor...")
         self._lg_durum.setStyleSheet(
             "font-size: 22px; color: %s;" % palette()["accent"])
         QApplication.processEvents()
@@ -962,11 +905,11 @@ class LisansBilgiDialog(QDialog):
         kayit, hata = sonuc
         if kayit:
             self._guncelle_lisans_bilgi(kayit)
-            self._lg_durum.setText("Lisans gecerli \u2713 (k55.txt ile eslesdi)")
+            self._lg_durum.setText("Gecerli \u2713")
             self._lg_durum.setStyleSheet(
                 "font-size: 22px; color: %s;" % palette()["green"])
         else:
-            self._lg_durum.setText("Lisans gecersiz: %s" % (hata or "bilinmiyor"))
+            self._lg_durum.setText("Gecersiz: %s" % (hata or "bilinmiyor"))
             self._lg_durum.setStyleSheet(
                 "font-size: 22px; color: %s;" % palette()["danger"])
 
@@ -1036,18 +979,6 @@ class OkeyCaptchaDialog(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(26, 22, 26, 20)
         root.setSpacing(12)
-
-        baslik = QLabel("GUVENLIK KODU")
-        baslik.setStyleSheet(
-            "font-size:22px;font-weight:800;color:#F3D27A;")
-        root.addWidget(baslik)
-
-        bilgi = QLabel(
-            "Asagidaki resimdeki 2 haneli kodu yazin. Kod dogruysa hesabin "
-            "Okey girisi icin gereken hash alinir.")
-        bilgi.setStyleSheet(_MOD_INFO_SS)
-        bilgi.setWordWrap(True)
-        root.addWidget(bilgi)
 
         self.image_lbl = QLabel("Yukleniyor...")
         self.image_lbl.setAlignment(Qt.AlignCenter)
@@ -1191,25 +1122,6 @@ class IrcSettingsDialog(_ResimDialog):
         root.setContentsMargins(34, 28, 34, 24)
         root.setSpacing(14)
 
-        head = QHBoxLayout()
-        head.setSpacing(12)
-        bar = QFrame()
-        bar.setFixedSize(5, 44)
-        bar.setStyleSheet("background:#D4AF37; border-radius:3px; border:none;")
-        head.addWidget(bar)
-        tbox = QVBoxLayout()
-        tbox.setSpacing(2)
-        title = QLabel("Radyo Bot")
-        title.setStyleSheet(
-            "font-size: 26px; font-weight: 800; color: #FFF4D6; padding: 0;")
-        tbox.addWidget(title)
-        alt = QLabel("Okey sohbeti veya klasik IRC — hepsi tek pencerede")
-        alt.setStyleSheet("font-size: 14px; font-weight: 600; color: #D4AF37;")
-        tbox.addWidget(alt)
-        head.addLayout(tbox)
-        head.addStretch(1)
-        root.addLayout(head)
-
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -1231,12 +1143,6 @@ class IrcSettingsDialog(_ResimDialog):
         self._scroll_container = container
 
         self._build_irc_group(cl)
-
-        self.irc_hint_lbl = QLabel(
-            "BAĞLAN'a basınca ayarlar kaydedilir ve bot bağlanır.")
-        self.irc_hint_lbl.setStyleSheet(_MOD_INFO_SS)
-        self.irc_hint_lbl.setWordWrap(True)
-        cl.addWidget(self.irc_hint_lbl)
 
         self.irc_status_lbl = QLabel("Durum: Koptu")
         self.irc_status_lbl.setStyleSheet(
@@ -1271,8 +1177,6 @@ class IrcSettingsDialog(_ResimDialog):
             " border: 1px solid #4A3507; }"
             "QPushButton:hover { background: #D4AF37; }"
             % metin_rengi("#D4AF37"))
-        connect_btn.setToolTip(
-            "Ayarları kaydeder ve botu seçili platformda hemen bağlar")
         connect_btn.clicked.connect(self._on_connect)
         cancel_btn = QPushButton("KAPAT")
         cancel_btn.setMinimumWidth(112)
@@ -1285,10 +1189,7 @@ class IrcSettingsDialog(_ResimDialog):
             "QPushButton { background: #211703; color: #E8892B;"
             " border: 1px solid #E8892B; }"
             "QPushButton:hover { background: #211703; border-color: #E8892B; }")
-        cut_btn.setToolTip("Botun sohbet sunucusu ile bağlantısını keser")
         cut_btn.clicked.connect(self._on_cut)
-        # Metin hiçbir ekran genişliğinde kırpılmasın: her butonun genişliği
-        # 18px kalın yazının ölçüsüne göre yeniden hesaplanır.
         for _b in (cancel_btn, cut_btn, connect_btn, save_btn):
             _f = _b.font()
             _f.setPixelSize(18)
@@ -1318,9 +1219,7 @@ class IrcSettingsDialog(_ResimDialog):
         return w
 
     def _build_irc_group(self, cl):
-        kart, kv = self._kart(
-            "BAĞLANTI",
-            "Botun bağlanacağı sohbet platformu ve hesap bilgileri")
+        kart, kv = self._kart("BAĞLANTI")
 
         self.platform_combo = QComboBox()
         self.platform_combo.setMinimumHeight(46)
@@ -1339,19 +1238,11 @@ class IrcSettingsDialog(_ResimDialog):
         of.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
         self.okey_server_edit = self._field("hayatokey.mtroyun.com")
-        self.okey_server_edit.setToolTip(
-            "Okey SOHBET sunucusu: hayatokey.mtroyun.com\n"
-            "Radyo yayın sunucusu (radyoserver2.okeylisans.com) buraya "
-            "yazılmaz.")
         self.okey_site_edit = self._field("hayatokey.com")
-        self.okey_site_edit.setToolTip(
-            "Okey giriş sitesinin domain adını yazın. Örnek: hayatokey.com\n"
-            "Hash alma işlemi bu adrese göre çalışır.")
         self.okey_port_edit = self._field("10941")
-        self.okey_nick_edit = self._field("Okey hesap nick")
-        self.okey_pass_edit = self._field(
-            "Okey hesap şifresi (hash almak için)", password=True)
-        self.okey_hash_edit = self._field("32 karakterlik giriş hash'i")
+        self.okey_nick_edit = self._field("Nick")
+        self.okey_pass_edit = self._field("Şifre", password=True)
+        self.okey_hash_edit = self._field("Hash")
 
         self.okey_hash_btn = QPushButton("HASH AL")
         self.okey_hash_btn.setMinimumWidth(130)
@@ -1361,9 +1252,6 @@ class IrcSettingsDialog(_ResimDialog):
             " border: 1px solid #D4AF37; padding: 0 18px; }"
             "QPushButton:hover { background: #D4AF37; }"
             % metin_rengi("#D4AF37"))
-        self.okey_hash_btn.setToolTip(
-            "Nick ve şifre ile siteye giriş yapar, güvenlik kodunu\n"
-            "sorar ve giriş hash'ini otomatik doldurur.")
         self.okey_hash_btn.clicked.connect(self._hash_al)
 
         hash_row = QHBoxLayout()
@@ -1383,14 +1271,6 @@ class IrcSettingsDialog(_ResimDialog):
             ll.setStyleSheet(_MOD_LABEL_SS)
             of.addRow(ll, w)
 
-        okey_info = QLabel(
-            "Hash bir kez alınır ve sürekli kullanılır. Şifre yalnızca "
-            "HASH AL için gereklidir. Aynı hesap hem oyunda hem botta açık "
-            "olamaz; bot için ayrı bir hesap kullanmanız önerilir.")
-        okey_info.setStyleSheet(_MOD_INFO_SS)
-        okey_info.setWordWrap(True)
-        of.addRow("", okey_info)
-
         irc_page = QWidget()
         irc_page.setStyleSheet("background: transparent;")
         inf = QFormLayout(irc_page)
@@ -1402,8 +1282,7 @@ class IrcSettingsDialog(_ResimDialog):
         self.irc_server_edit = self._field("örn: irc.sunucu.com")
         self.irc_port_edit = self._field("6667")
         self.irc_nick_edit = self._field("DJBot")
-        self.irc_pass_edit = self._field(
-            "NickServ şifresi (opsiyonel)", password=True)
+        self.irc_pass_edit = self._field("Şifre", password=True)
         self.irc_channel_edit = self._field("#Sohbet")
 
         for lbl, w in [
@@ -1437,11 +1316,8 @@ class IrcSettingsDialog(_ResimDialog):
             ll.setStyleSheet(_MOD_LABEL_SS)
             g.addRow(ll, w)
 
-        self.irc_auto_check = QCheckBox("Oto-bağlan (yayın başlayınca)")
+        self.irc_auto_check = QCheckBox("Oto-bağlan")
         self.irc_auto_check.setStyleSheet(_MOD_CHK_SS)
-        self.irc_auto_check.setToolTip(
-            "Yayın başladığında bot otomatik bağlanır.\n"
-            "Yayın durduğunda bot otomatik ayrılır.")
         g.addRow("", self.irc_auto_check)
 
         kv.addLayout(g)
@@ -1476,15 +1352,6 @@ class IrcSettingsDialog(_ResimDialog):
 
     def _platform_degisti(self, *args):
         self.platform_stack.setCurrentIndex(self.platform_combo.currentIndex())
-        try:
-            if self._degerler()["bot_platform"] == "okey":
-                self.irc_hint_lbl.setText(
-                    "Okey sohbeti seçili. Bilgileri girip BAĞLAN'a basın.")
-            else:
-                self.irc_hint_lbl.setText(
-                    "IRC sunucusu seçili. Bilgileri girip BAĞLAN'a basın.")
-        except Exception:
-            pass
 
     def _hash_al(self):
         nick = self.okey_nick_edit.text().strip()
@@ -1513,8 +1380,6 @@ class IrcSettingsDialog(_ResimDialog):
         if dlg.nick:
             self.okey_nick_edit.setText(str(dlg.nick))
         self._kaydet()
-        self.irc_hint_lbl.setText(
-            "Hash alındı. Artık BAĞLAN'a basabilirsiniz.")
 
     def _degerler(self):
         return {
@@ -1689,8 +1554,7 @@ class IrcSettingsDialog(_ResimDialog):
         super().done(r)
 
     def _build_ai_group(self, cl):
-        kart, kv = self._kart(
-            "YAPAY ZEKÂ", "Botun beyni ve konuşma ayarları")
+        kart, kv = self._kart("YAPAY ZEKÂ")
         g = QFormLayout()
         g.setHorizontalSpacing(16)
         g.setVerticalSpacing(12)
@@ -1707,21 +1571,19 @@ class IrcSettingsDialog(_ResimDialog):
             self._on_provider_changed)
 
         self.ai_key_edit = QLineEdit()
-        self.ai_key_edit.setPlaceholderText(
-            "API anahtarı (AI Studio'dan alınır)")
+        self.ai_key_edit.setPlaceholderText("API anahtarı")
         self.ai_key_edit.setEchoMode(QLineEdit.Password)
         self.ai_key_edit.setStyleSheet(_MOD_FIELD_SS)
 
         self.ai_key2_edit = QLineEdit()
-        self.ai_key2_edit.setPlaceholderText(
-            "Yedek anahtar (ilk anahtarın kotası dolunca otomatik kullanılır)")
+        self.ai_key2_edit.setPlaceholderText("Yedek anahtar")
         self.ai_key2_edit.setEchoMode(QLineEdit.Password)
         self.ai_key2_edit.setStyleSheet(_MOD_FIELD_SS)
 
         self.ai_model_combo = QComboBox()
         self.ai_model_combo.setEditable(True)
         self.ai_model_combo.setInsertPolicy(QComboBox.NoInsert)
-        self.ai_model_combo.setPlaceholderText("Model seçin veya yazın")
+        self.ai_model_combo.setPlaceholderText("Model")
         self.ai_model_combo.setMinimumHeight(46)
         self.ai_model_combo.setStyleSheet(
             _MOD_COMBO_SS.format(arrow=_combo_arrow_path()))
@@ -1729,23 +1591,19 @@ class IrcSettingsDialog(_ResimDialog):
         self.ai_model_combo.setMaximumWidth(560)
 
         self.ai_base_edit = QLineEdit()
-        self.ai_base_edit.setPlaceholderText(
-            "https://api.openai.com/v1 (OpenAI uyumlu özel sağlayıcı için)")
+        self.ai_base_edit.setPlaceholderText("Özel API URL")
         self.ai_base_edit.setStyleSheet(_MOD_FIELD_SS)
 
         self.ai_owner_edit = QLineEdit()
-        self.ai_owner_edit.setPlaceholderText(
-            "Kural ekleme / istek silme yetkisi")
+        self.ai_owner_edit.setPlaceholderText("Sahip nick")
         self.ai_owner_edit.setStyleSheet(_MOD_FIELD_SS)
 
         self.ai_personality_edit = QTextEdit()
-        self.ai_personality_edit.setPlaceholderText(
-            "Botun kişiliği (boş bırakılırsa varsayılan kullanılır)")
+        self.ai_personality_edit.setPlaceholderText("Kişilik")
         self.ai_personality_edit.setStyleSheet(_MOD_FIELD_SS)
         self.ai_personality_edit.setFixedHeight(88)
 
-        self.ai_filters_check = QCheckBox(
-            "İçerik filtresi (küfür / siyasi / cinsel)")
+        self.ai_filters_check = QCheckBox("İçerik filtresi")
         self.ai_filters_check.setStyleSheet(_MOD_CHK_SS)
         self.ai_filters_check.setMaximumWidth(620)
 
@@ -1793,9 +1651,6 @@ class IrcSettingsDialog(_ResimDialog):
             "QPushButton:hover { background: #4A3507; }"
             "QPushButton:disabled { background: #4A3507; color: #D4AF37;"
             " border-color: #4A3507; }")
-        self.ai_test_btn.setToolTip(
-            "Girilen sağlayıcı, anahtar ve model ile kısa bir bağlantı testi "
-            "yapar.\nTest arka planda çalışır; pencere donmaz.")
         self.ai_test_btn.clicked.connect(self._on_ai_test)
         self._ai_test_thread = None
 
@@ -1812,16 +1667,9 @@ class IrcSettingsDialog(_ResimDialog):
         self.ai_test_lbl.setWordWrap(True)
         g.addRow("", self.ai_test_lbl)
 
-        self.ai_api_check = QCheckBox(
-            "Yapay zekâ API isteklerine cevap versin")
+        self.ai_api_check = QCheckBox("AI isteklerine cevap versin")
         self.ai_api_check.setStyleSheet(_MOD_CHK_SS)
         self.ai_api_check.setMaximumWidth(620)
-        self.ai_api_check.setToolTip(
-            "Seçiliyse: dinleyicilerin sorularına ve şarkılarına yapay zekâ "
-            "(Gemini/OpenAI) cevap verir ve konuşur.\n"
-            "Seçili değilse: yapay zekâ sessizdir, API isteklerine cevap "
-            "vermez; !çal, !çalan, !sıra, !help, !yardim gibi normal "
-            "komutlar çalışmaya devam eder.")
         g.addRow("", self.ai_api_check)
 
         ll = QLabel("Anons Aralığı")
@@ -1833,10 +1681,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.voice_interval_spin.setSuffix(" sn")
         self.voice_interval_spin.setMinimumHeight(46)
         self.voice_interval_spin.setStyleSheet(_MOD_FIELD_SS)
-        self.voice_interval_spin.setToolTip(
-            "Aynı şarkı için arka arkaya sesli anons yapılmaz.\n"
-            "Bu süre (saniye) dolmadan aynı istek için tekrar sesli anons "
-            "oynatılmaz.")
         interval_row.addWidget(self.voice_interval_spin)
         interval_row.addStretch(1)
         g.addRow(ll, interval_row)
@@ -1846,11 +1690,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.voice_combo = QComboBox()
         self.voice_combo.setMinimumHeight(46)
         self.voice_combo.setMaximumWidth(560)
-        self.voice_combo.setToolTip(
-            "Gerçekçi Türkçe sinir ağı sesi\n"
-            "Emel = Kadın DJ | Ahmet = Erkek DJ\n"
-            "Canlı sesler = Gemini API anahtarıyla canlı sinir ağı sesi "
-            "(Jarvis ile aynı)")
         for key, ekran in _VOICE_OPTIONS:
             self.voice_combo.addItem(
                 QIcon(_voice_swatch(_VOICE_COLORS[key])), ekran, key)
@@ -1861,10 +1700,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.voice_test_btn = QPushButton("SES TESTİ")
         self.voice_test_btn.setMinimumHeight(48)
         self.voice_test_btn.setCursor(Qt.PointingHandCursor)
-        self.voice_test_btn.setToolTip(
-            "Seçili ses ile kısa bir test anonsu üretir ve oynatır.\n"
-            "Yani: seçtiğiniz sesi gerçekten duyarsınız; beğenmezseniz "
-            "değiştirirsiniz.")
         self.voice_test_btn.setStyleSheet(
             _MOD_BTN_SS +
             "QPushButton { background: #D4AF37; color: %s;"
@@ -1883,47 +1718,28 @@ class IrcSettingsDialog(_ResimDialog):
         cl.addWidget(kart)
 
     def _build_guvenlik_group(self, cl):
-        kart, kv = self._kart(
-            "İÇERİK GÜVENLİĞİ",
-            "İndirmeden önce küfür, hakaret, siyasi ve spor taraması")
+        kart, kv = self._kart("İÇERİK GÜVENLİĞİ")
 
         g = QFormLayout()
         g.setHorizontalSpacing(16)
         g.setVerticalSpacing(12)
         g.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
-        self.guv_check = QCheckBox(
-            "İçerik güvenliği aktif (önerilir)")
+        self.guv_check = QCheckBox("İçerik güvenliği")
         self.guv_check.setStyleSheet(_MOD_CHK_SS)
         self.guv_check.setMaximumWidth(620)
-        self.guv_check.setToolTip(
-            "Kapatılırsa !cal ve !armagan için içerik taraması yapılmaz.")
 
-        self.guv_soz_check = QCheckBox(
-            "Şarkı sözlerini internetten bulup tara")
+        self.guv_soz_check = QCheckBox("Şarkı sözlerini tara")
         self.guv_soz_check.setStyleSheet(_MOD_CHK_SS)
         self.guv_soz_check.setMaximumWidth(620)
-        self.guv_soz_check.setToolTip(
-            "Eserin sözleri LRCLIB ve lyrics.ovh üzerinden bulunur; küfür, "
-            "hakaret, siyasi, cinsel ve spor içerik aranır.\n"
-            "Söz bulunamazsa istek engellenmez, yalnızca loga yazılır.")
 
-        self.guv_hafif_check = QCheckBox(
-            "Hafif/argo kelimeleri de engelle")
+        self.guv_hafif_check = QCheckBox("Hafif/argo kelimeleri engelle")
         self.guv_hafif_check.setStyleSheet(_MOD_CHK_SS)
         self.guv_hafif_check.setMaximumWidth(620)
-        self.guv_hafif_check.setToolTip(
-            "Salak, aptal, domuz gibi hafif kelimeler de engellenir.\n"
-            "Kapalıyken yalnızca ağır küfür ve hakaretler engellenir; "
-            "temiz şarkıların yanlışlıkla reddedilmesi önlenir.")
 
-        self.guv_film_check = QCheckBox(
-            "Film / dizi / kahkaha kesitlerini engelle")
+        self.guv_film_check = QCheckBox("Film / dizi kesitlerini engelle")
         self.guv_film_check.setStyleSheet(_MOD_CHK_SS)
         self.guv_film_check.setMaximumWidth(620)
-        self.guv_film_check.setToolTip(
-            "Başlıkta kesit, sahne, kahkaha, skeç, bölüm gibi ifadeler "
-            "varsa veya eser aşırı uzunsa reddedilir.")
 
         self.guv_sure_spin = QSpinBox()
         self.guv_sure_spin.setRange(1, 30)
@@ -1932,8 +1748,6 @@ class IrcSettingsDialog(_ResimDialog):
         self.guv_sure_spin.setMinimumHeight(46)
         self.guv_sure_spin.setMaximumWidth(180)
         self.guv_sure_spin.setStyleSheet(_MOD_FIELD_SS)
-        self.guv_sure_spin.setToolTip(
-            "Bu süreden uzun eserler !cal ve !armagan için reddedilir.")
 
         for kutu in (self.guv_check, self.guv_soz_check,
                      self.guv_hafif_check, self.guv_film_check):
@@ -1944,19 +1758,8 @@ class IrcSettingsDialog(_ResimDialog):
         sure_row = QHBoxLayout()
         sure_row.setSpacing(10)
         sure_row.addWidget(self.guv_sure_spin)
-        lb = QLabel("dakika (önerilen: 7)")
-        lb.setStyleSheet(_MOD_LABEL_SS)
-        sure_row.addWidget(lb)
         sure_row.addStretch(1)
         g.addRow(ll, sure_row)
-
-        bilgi = QLabel(
-            "Söz bulunamazsa veya internet kesilirse istek engellenmez; "
-            "durum sarki_guvenlik.log dosyasına yazılır. Aynı eser ikinci "
-            "kez istendiğinde önbellekten anında yanıtlanır.")
-        bilgi.setStyleSheet(_MOD_INFO_SS)
-        bilgi.setWordWrap(True)
-        g.addRow("", bilgi)
 
         kv.addLayout(g)
         cl.addWidget(kart)
@@ -2141,9 +1944,6 @@ class IrcSettingsDialog(_ResimDialog):
             "sarki_guvenlik_film": self.guv_film_check.isChecked(),
             "sarki_guvenlik_max_dk": int(self.guv_sure_spin.value()),
         }
-        # Gizli yedek ses atanmaz: seçilen DJ sesi neyse yalnızca o ses
-        # konuşur. Canlı ses üretilemezse anons atlanır; Emel/Ahmet'e
-        # sessizce düşülmez.
         return degerler
 
     def _load_ai(self, cfg):
