@@ -830,25 +830,6 @@ class V12Radyo(QWidget):
         api_sat.addWidget(self.api_durum_lbl)
         api_sat.addStretch(1)
         ml.addLayout(api_sat)
-        destek = self._btn(
-            "\U0001f6e1  Destek Olu\u015ftur", _MAVI, _MAVI_H, self._destek_ac)
-        destek.setMinimumHeight(44)
-        destek.setStyleSheet(
-            _btn_qss(_PAL["list_sel"], _PAL["border"], yukseklik=44,
-                     font_size=16))
-        ml.addWidget(destek)
-        satin = self._btn(
-            "\U0001f4b3  Sat\u0131n Al", _PAL["border"], _PAL["list_sel"],
-            self._satin_al_ac)
-        satin.setMinimumHeight(44)
-        satin.setStyleSheet(
-            f"QPushButton {{ background:{_PAL['border']};"
-            f" color:{metin_rengi(_PAL['border'])};"
-            f" border:1px solid {_PAL['accent']}; border-radius:10px;"
-            f" font-size:16px; font-weight:bold; padding:10px 12px; }}"
-            f"QPushButton:hover {{ background:{_PAL['list_sel']};"
-            f" color:{metin_rengi(_PAL['list_sel'])}; }}")
-        ml.addWidget(satin)
 
         self.bot_ad_lbl = _label(
             "color:#F3D27A;font-size:17px;font-weight:bold;background:transparent;")
@@ -1280,10 +1261,6 @@ class V12Radyo(QWidget):
         except Exception:
             pass
 
-    def _destek_ac(self):
-        import webbrowser
-        webbrowser.open("https://www.tempocast.net")
-
     def _radyo_kontrol_ac(self):
         try:
             from ui.radyo_kontrol import RadyoKontrolDialog
@@ -1294,10 +1271,6 @@ class V12Radyo(QWidget):
                 self.p._log(f"Radyo Kontrol acilamadi: {e}")
             except Exception:
                 pass
-
-    def _satin_al_ac(self):
-        import webbrowser
-        webbrowser.open("https://www.tempocast.net/kayit.php")
 
     def _odak(self, i):
         try:
