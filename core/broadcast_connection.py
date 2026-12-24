@@ -49,6 +49,12 @@ def duzelt_meta_metin(deger):
     return s
 
 
+def _icy_latin1(deger):
+    s = duzelt_meta_metin(deger)
+    s = "".join(_TR_LATIN_KARSILOGI.get(ch, ch) for ch in s)
+    return s.encode("latin-1", "replace").decode("latin-1")
+
+
 def _song_sorgu_degeri(song, server_type):
     """admin.cgi icin 'song' parametresini sunucunun bekledigi kodlamaya cevirir."""
     s = duzelt_meta_metin(song)
@@ -70,7 +76,7 @@ def fetch_station_name(host, port, server_type="shoutcast"):
         port = 0
     attempts = []
     if server_type == "shoutcast":
-        attempts = [port + 1, port]
+        attempts = [port, port + 1]
     else:
         attempts = [port]
     for p in sorted(set(attempts), reverse=True):
@@ -293,23 +299,29 @@ class BroadcastConnection:
             f"mount={mnt}&mode=updinfo&song={song_q}"
         )
 
-    def send_metadata(self, song):
+    def send_metadata(self, song, on_result=None):
         """Calan sarki basligini SHOUTcast/Icecast metadata olarak gonderir.
 
         Yayini kesmez: ayri bir HTTP baglantisi ile gonderilir ve ses akisi
         surup devam eder. Sifre asla log dosyasina veya konsola yazilmaz."""
         if not self.is_connected:
+            if on_result is not None:
+                on_result(False)
             return
         url = self._metadata_url(song)
         if not url:
+            if on_result is not None:
+                on_result(False)
             return
         t = threading.Thread(target=self._send_metadata_now,
-                             args=(url,), daemon=True,
+                             args=(url, on_result), daemon=True,
                              name="ShoutcastMetaThread")
         t.start()
 
-    def _send_metadata_now(self, url):
+    def _send_metadata_now(self, url, on_result=None):
+        import urllib.error
         import urllib.request
+        ok = False
         try:
             req = urllib.request.Request(
                 url, headers={"User-Agent": "Tempocast/1.0"})
@@ -318,12 +330,31 @@ class BroadcastConnection:
                 auth = base64.b64encode(
                     f"admin:{self.password}".encode()).decode()
                 req.add_header("Authorization", f"Basic {auth}")
-            with urllib.request.urlopen(req, timeout=8.0) as r:
-                r.read()
-            self._notify_status("Yayin metadata guncellendi.")
+            for _ in range(2):
+                try:
+                    with urllib.request.urlopen(req, timeout=5.0) as r:
+                        kod = getattr(r, "status", 200)
+                        r.read()
+                    if 200 <= kod < 300:
+                        ok = True
+                        break
+                except urllib.error.HTTPError as e:
+                    if e.code in (400, 401, 403, 404):
+                        break
+                    raise
+            if ok:
+                self._notify_status("Yayin metadata guncellendi.")
+            else:
+                self._notify_status("Yayin metadata gonderilemedi: HTTP hatasi")
         except Exception as e:
             self._notify_status(
                 f"Yayin metadata gonderilemedi: {type(e).__name__}")
+        finally:
+            if on_result is not None:
+                try:
+                    on_result(ok)
+                except Exception:
+                    pass
 
     def _notify_status(self, text):
         try:
@@ -416,9 +447,9 @@ class BroadcastConnection:
         auth = base64.b64encode(f"source:{self.password}".encode()).decode()
 
         if self.server_type in ("shoutcast", "shoutcast2"):
-            name = self.name.encode("latin-1", "ignore").decode("latin-1")
-            genre = (self.genre or "").encode("latin-1", "ignore").decode("latin-1")
-            url = self.description.encode("latin-1", "ignore").decode("latin-1")
+            name = _icy_latin1(self.name)
+            genre = _icy_latin1(self.genre)
+            url = _icy_latin1(self.description)
             first = f"SOURCE {self.password}" if \
                 self.server_type == "shoutcast2" else self.password
             lines = [
@@ -436,7 +467,7 @@ class BroadcastConnection:
                 "",
             ]
             request = "\r\n".join(lines)
-            sock.sendall(request.encode("latin-1", "ignore"))
+            sock.sendall(request.encode("latin-1", "replace"))
         else:
             mount = self.mount or "/live"
             path = mount if mount.startswith("/") else f"/{mount}"
@@ -451,19 +482,18 @@ class BroadcastConnection:
                 "User-Agent: IRC MASTER V 21 PRO DJ",
                 f"Authorization: Basic {auth}",
                 f"Content-Type: {CONTENT_TYPE_MP3}",
-                f"ice-name: {self.name}".encode("latin-1", "ignore").decode("latin-1"),
+                f"ice-name: {_icy_latin1(self.name)}",
                 f"ice-public: 0",
             ]
             if self.genre:
-                headers.append(f"ice-genre: {self.genre}")
+                headers.append(f"ice-genre: {_icy_latin1(self.genre)}")
             if self.description:
                 headers.append(
-                    f"ice-description: {self.description}".encode(
-                        "latin-1", "ignore").decode("latin-1"))
+                    f"ice-description: {_icy_latin1(self.description)}")
             headers.append("")
             headers.append("")
             request = "\r\n".join(headers)
-            sock.sendall(request.encode("latin-1", "ignore"))
+            sock.sendall(request.encode("latin-1", "replace"))
 
         response_line = self._read_line(sock)
         if response_line:

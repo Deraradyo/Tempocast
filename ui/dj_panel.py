@@ -3400,6 +3400,13 @@ class DJPanel(QWidget):
         boylece ayarlar uygulanir, cikis cihazi yeniden baglanir ve
         otomatik cihaz algilamasi yeniden kurulur.
         """
+        eski_bag = (getattr(self.conn, "host", ""),
+                    getattr(self.conn, "port", None),
+                    getattr(self.conn, "password", ""),
+                    getattr(self.conn, "mount", ""),
+                    getattr(self.conn, "server_type", ""),
+                    getattr(self.conn, "name", ""),
+                    getattr(self.conn, "description", ""))
         f = self._pool_config()
         self.dj_name = (f.get("dj_name") or "DJ").strip() or "DJ"
         if self._mini is not None:
@@ -3412,13 +3419,30 @@ class DJPanel(QWidget):
         self.ai_anons_check.setChecked(
             bool(f.get("voice_anons_enabled", False)))
         self._save_full()
+        self.conn.configure(
+            f.get("host", ""), f.get("port", self.conn.DEFAULT_PORT),
+            f.get("password", ""), f.get("mount") or "/live",
+            name=f.get("dj_name", ""), description=f.get("slogan", ""),
+            server_type=f.get("server_type", "icecast"))
+        yeni_bag = (getattr(self.conn, "host", ""),
+                    getattr(self.conn, "port", None),
+                    getattr(self.conn, "password", ""),
+                    getattr(self.conn, "mount", ""),
+                    getattr(self.conn, "server_type", ""),
+                    getattr(self.conn, "name", ""),
+                    getattr(self.conn, "description", ""))
         self._log("Ayarlar harici pencerede kaydedildi.")
-        try:
-            if self.conn.is_connected and self.engine.current:
-                self._guncelle_shoutcast_metadata(
-                    self.engine.current[1])
-        except Exception:
-            pass
+        if self.conn.is_connected and eski_bag != yeni_bag:
+            self._son_shoutcast_metadata = None
+            self.conn.stop()
+            self.conn.start(reconnect=self.auto_reconnect, delay=4.0)
+        else:
+            try:
+                if self.conn.is_connected and self.engine.current:
+                    self._guncelle_shoutcast_metadata(
+                        self.engine.current[1])
+            except Exception:
+                pass
 
     def _open_irc_settings(self):
         dlg = IrcSettingsDialog(
@@ -3737,6 +3761,7 @@ class DJPanel(QWidget):
         # Sadece yayın bağlantısı kapanır; yerel dinleme/devam eden şarkı
         # korunur. Böylece "Yayın Bitir" sonrası da eser duyulmaya devam eder.
         self.conn.stop()
+        self._son_shoutcast_metadata = None
         self._broadcast_connected = False
         self._tom_bot.broadcast_active = False
         self._giris_sunusu_yapildi = False
@@ -3754,6 +3779,7 @@ class DJPanel(QWidget):
             self._broadcast_connected = True
             self._broadcast_start = time.time()
             self._lstd_baslat()
+            self._son_shoutcast_metadata = None
             try:
                 cur = getattr(self.engine, "current", None)
                 if cur and len(cur) >= 2 and cur[1]:
@@ -5310,17 +5336,20 @@ class DJPanel(QWidget):
         self._guncelle_shoutcast_metadata(title)
 
     def _guncelle_shoutcast_metadata(self, title):
-        """Slogan kutusundaki metinle calan sarkiyi birlestirip
-        SHOUTcast/Icecast metadata olarak gonderir. Sadece metadata gider,
-        yayin akisi kesilmez."""
+        """DJ adiyla calan sarkiyi birlestirip SHOUTcast/Icecast metadata
+        olarak gonderir. Sadece metadata gider, yayin akisi kesilmez."""
         try:
             baslik = str(title or "").strip()
             if not baslik:
                 return
             cfg = self._pool_config()
+            dj_adi = str(cfg.get("dj_name") or "").strip()
             slogan = str(cfg.get("slogan") or "").strip()
-            if slogan:
-                metin = f"{slogan} - {baslik}"
+            on_ek = dj_adi or slogan
+            if on_ek and baslik.lower().startswith(on_ek.lower()):
+                metin = baslik
+            elif on_ek:
+                metin = f"{on_ek} - {baslik}"
             else:
                 metin = baslik
             metin = " ".join(metin.split())[:200]
@@ -5328,11 +5357,19 @@ class DJPanel(QWidget):
                 return
             if getattr(self, "_son_shoutcast_metadata", None) == metin:
                 return
-            self._son_shoutcast_metadata = metin
             if self.conn.is_connected:
-                self.conn.send_metadata(metin)
+                self.conn.send_metadata(
+                    metin, on_result=lambda ok: self._metadata_sonucu(ok, metin))
+            else:
+                self._son_shoutcast_metadata = None
         except Exception:
             pass
+
+    def _metadata_sonucu(self, ok, metin):
+        if ok:
+            self._son_shoutcast_metadata = metin
+        else:
+            self._son_shoutcast_metadata = None
 
     def _dinleyici_sayisi(self):
         try:
