@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Radyo Gold - Renkler</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #0a1e54, #0f3a7a);
+    color: #FFFFFF; min-height: 100vh;
+  }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: .5px; }
+  p.alt { color: #04191b; margin: 0 0 26px; font-size: 15px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px; max-width: 1100px;
+  }
+  .card {
+    background: #08152A; border: 1px solid #04231a; border-radius: 14px;
+    overflow: hidden; box-shadow: 0 10px 30px rgba(228, 223, 223, 0.35);
+  }
+  .swatch { height: 130px; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; letter-spacing: .4px; }
+  .meta { padding: 12px 14px; }
+  .meta b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .meta code { color: #051e11; font-size: 14px; font-weight: 700; }
+  .meta span { display: block; color: #122930; font-size: 13px; margin-top: 4px; }
+  .demo {
+    max-width: 1100px; margin-top: 24px; padding: 20px;
+    background: #08152A; border: 1px solid #021641; border-radius: 14px;
+  }
+  .demo h2 { font-size: 17px; margin: 0 0 14px; color: #070a1f; }
+  .btn {
+    display: inline-block; border: none; cursor: default;
+    border-radius: 10px; font-size: 16px; font-weight: 700; padding: 12px 26px;
+  }
+  .destek { background: #022430; color: #FFF4D6; }
+  .mavi { background: #010e29; color: #FFFFFF; }
+  .yesil { background: #022f12; color: #FFFFFF; }
+  .gradbar { height: 46px; border-radius: 10px; margin-top: 8px;
+    background: linear-gradient(90deg, #031c11, #031f1a); border: 1px solid #041428; }
+  .note { color: #032a02; font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <h1>Radyo Gold v37 — Renk Paleti</h1>
+  <p class="alt">Destek Oluştur butonu ve Gece Mavisi temasının yeni kırmızı zemin renkleri</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="swatch" style="background:#635b5b; color:#FFF4D6;">DESTEK OLUŞTUR</div>
+      <div class="meta"><b>Metalik Altın</b><code>#D4AF37</code>
+        <span>Buton arka planı (hover aynı)</span></div>
+    </div>
+    <div class="card">
+      <div class="swatch" style="background:#FFF4D6; color:#08152A;">KREM / BEYAZ</div>
+      <div class="meta"><b>Krem Beyaz</b><code>#FFF4D6</code>
+        <span>Buton yazı rengi</span></div>
+    </div>
+    <div class="card">
+      <div class="swatch" style="background:#140c0c; color:#363204; border-bottom:1px solid #080725;">ZEMİN ÜST</div>
+      <div class="meta"><b>Koyu Bordo</b><code>#2A0505</code>
+        <span>Tema arka plan gradyanı — başlangıç (yeni)</span></div>
+    </div>
+    <div class="card">
+      <div class="swatch" style="background:#191010; color:#0f2602; border-bottom:1px solid #0b1237;">ZEMİN ALT</div>
+      <div class="meta"><b>Koyu Kırmızı</b><code>#521010</code>
+        <span>Tema arka plan gradyanı — bitiş (yeni)</span></div>
+    </div>
+  </div>
+
+  <div class="demo">
+    <h2>Canlı Önizleme</h2>
+    <button class="btn destek">🛡 Destek Oluştur</button>
+    <button class="btn mavi" style="margin-left:10px;">🔗 BAĞLAN</button>
+    <button class="btn yesil" style="margin-left:10px;">♪ Seçileni Çal</button>
+    <div class="gradbar"></div>
+    <div class="note">Üstteki bar: uygulamanın yeni arka plan gradyanı (#2A0505 → #521010).</div>
+  </div>
+</body>
+</html>

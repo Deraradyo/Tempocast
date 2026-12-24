@@ -1,0 +1,17 @@
+PyQt5>=5.15.0
+numpy>=1.24
+miniaudio>=1.56
+lameenc>=1.8.0
+PyAudio>=0.2.11
+irc>=20.3.0
+websockets>=12.0
+yt-dlp
+# Sesli anons: Turkce sinir agi sesleri (Emel/Ahmet) + TLS kok sertifikalari
+edge-tts
+certifi
+requests>=2.28
+# Istek indirme: yt-dlp ile video cekimi, imageio-ffmpeg statik ffmpeg icin
+imageio-ffmpeg
+# Canli sinir agi anons sesi (Jarvis'le ayni Gemini Live sesleri)
+google-genai
+pyinstaller>=6.0
