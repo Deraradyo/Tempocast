@@ -199,9 +199,8 @@ _VOICE_COLORS = {
 }
 
 _VOICE_OPTIONS = [
-    ("emel", "Emel (Kadın DJ)"),
-    ("ahmet", "Ahmet (Erkek DJ)"),
-    ("mert", "Canlı: Mert (Jarvis Sesi)"),
+    
+    ("mert", "Canlı: Mert "),
     ("selin", "Canlı: Selin"),
     ("kaan", "Canlı: Kaan"),
     ("baran", "Canlı: Baran"),
@@ -898,21 +897,12 @@ class LisansBilgiDialog(QDialog):
         root.setContentsMargins(30, 24, 30, 24)
         root.setSpacing(16)
 
-        title = QLabel("Hosgeldiniz 👋")
-        title.setStyleSheet(
-            f"font-size: 30px; font-weight: bold; color: {palette()['accent']};")
-        root.addWidget(title)
-
         grp = QGroupBox("Lisans Bilgileri")
         grp.setStyleSheet(_GRP_SS)
         g = QFormLayout(grp)
         g.setHorizontalSpacing(18)
         g.setVerticalSpacing(12)
         g.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
-
-        self._lg_welcome = QLabel("Hosgeldiniz, DJ!")
-        self._lg_welcome.setStyleSheet(_LABEL_SS)
-        g.addRow(self._lg_welcome)
 
         self._lg_no = QLabel(k.get("lisans_no", "-") or "-")
         self._lg_no.setStyleSheet(_INFO_MONO_SS)
