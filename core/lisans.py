@@ -1,17 +1,27 @@
-"""Bellek-ici lisans dogrulama (GitHub k55.txt tam eslesmesi).
+"""Lisans dogrulama (GitHub k55.txt tam eslesmesi + Windows kayit defteri).
 
-Lisans anahtari ve son basarili dogrulama zamani yalnizca bu surecin RAM'inde
-tutulur; diske, veritabanina veya yedek dosyaya hicbir sey yazilmaz.
-Dogrulama kodu ve GitHub adresi uygulamanin (exe) icinde bulunur.
+Gecerli anahtar, GitHub k55.txt ile tam eslesme kontrolunden sonra
+``HKEY_CURRENT_USER\\Software\\TempocastBakim\\k5`` altina yazilir.
+Program her acilista bu kaydi okur ve yeniden GitHub k55.txt ile dogrular;
+k55.txt diske indirilmez, anahtar yalnizca RAM'de ve k5 kaydinda tutulur.
 """
 
+import sys
 import time
 
 import requests
 
+try:
+    import winreg
+except ImportError:  # pragma: no cover - Windows disi
+    winreg = None
+
 _K55_URL = "https://raw.githubusercontent.com/Deraradyo/Tempocast/main/k55.txt"
 _CEVRIMDISI_SURE = 5 * 60 * 60  # saniye
 _TIMEOUT = 5
+
+_REG_YOL = r"Software\TempocastBakim"
+_REG_K5 = _REG_YOL + r"\k5"
 
 _ANAHTAR = ""
 _son_basarili = None
@@ -23,6 +33,72 @@ class LisansHatasi(Exception):
 
 def _normalize(anahtar):
     return (anahtar or "").strip().upper()
+
+
+def _k5_yaz(no):
+    """Gecerli lisansi regedit k5 altina kaydeder (hatada engel olmaz)."""
+    if winreg is None or sys.platform != "win32":
+        return False
+    try:
+        with winreg.CreateKeyEx(
+                winreg.HKEY_CURRENT_USER, _REG_K5, 0,
+                winreg.KEY_ALL_ACCESS) as k:
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, no)
+            winreg.SetValueEx(k, "lisans", 0, winreg.REG_SZ, no)
+            # Eklenen her anahtar k5 altinda kendi adiyla gorunur.
+            winreg.SetValueEx(k, no, 0, winreg.REG_SZ, "1")
+        return True
+    except Exception:
+        return False
+
+
+def _k5_oku():
+    """k5 altindaki aktif lisansi okur; yoksa bos dondurur."""
+    if winreg is None or sys.platform != "win32":
+        return ""
+    try:
+        with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, _REG_K5, 0,
+                winreg.KEY_READ) as k:
+            try:
+                deger, _ = winreg.QueryValueEx(k, "lisans")
+            except FileNotFoundError:
+                deger, _ = winreg.QueryValueEx(k, "")
+            return _normalize(deger)
+    except Exception:
+        return ""
+
+
+def _k5_temizle():
+    if winreg is None or sys.platform != "win32":
+        return
+    try:
+        with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, _REG_K5, 0,
+                winreg.KEY_ALL_ACCESS) as k:
+            winreg.DeleteValue(k, "lisans")
+    except Exception:
+        pass
+    try:
+        with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER, _REG_K5, 0,
+                winreg.KEY_ALL_ACCESS) as k:
+            winreg.DeleteValue(k, "")
+    except Exception:
+        pass
+
+
+def kayit_yukle():
+    """k5 kaydindaki lisansi RAM'e alir; her acilista bir kez cagrilir."""
+    global _ANAHTAR, _son_basarili
+    no = _k5_oku()
+    if no:
+        _ANAHTAR = no
+        _son_basarili = time.monotonic()
+    return _ANAHTAR
+
+
+kayit_yukle()
 
 
 def anahtar_var():
@@ -62,7 +138,7 @@ def _k55_indir():
 
 
 def aktiflestir(anahtar):
-    """Girilen anahtari RAM'e alir, GitHub k55.txt ile tam eslesme arar."""
+    """Girilen anahtari GitHub k55.txt ile dogrular, k5'e kaydeder."""
     global _ANAHTAR, _son_basarili
     no = _normalize(anahtar)
     if not no:
@@ -75,11 +151,12 @@ def aktiflestir(anahtar):
 
     _ANAHTAR = no
     _son_basarili = time.monotonic()
+    _k5_yaz(no)
     return kayitli()
 
 
 def sunucu_dogrula():
-    """RAM'deki anahtari k55.txt ile yeniden dogrular; (kayit, hata) dondurur."""
+    """RAM'deki anahtari her seferinde GitHub k55.txt ile yeniden dogrular."""
     global _son_basarili
     if not _ANAHTAR:
         return None, "Lisans anahtari girilmedi."
@@ -106,7 +183,8 @@ def sunucu_dogrula():
 
 
 def sil():
-    """RAM'deki anahtari ve dogrulama zamanini temizler."""
+    """Aktif lisansi RAM'den ve k5 kaydindan temizler."""
     global _ANAHTAR, _son_basarili
     _ANAHTAR = ""
     _son_basarili = None
+    _k5_temizle()

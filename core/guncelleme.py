@@ -2,7 +2,7 @@
 
 Deraradyo/Tempocast main dalindaki agac her acilista kontrol edilir; yalnizca
 degisen dosyalar indirilir ve git blob SHA'si ile dogrulanir. Lisans listesi
-(k55.txt) ve lisans anahtari hickbir zaman diske yazilmaz.
+(k55.txt) diske yazilmaz; lisans anahtari kayit defterinde (k5) tutulur.
 """
 
 import hashlib
@@ -45,9 +45,20 @@ def _izinli(yol):
     return False
 
 
-def _blob_sha(icerik):
-    return hashlib.sha1(
-        ("blob %d\0" % len(icerik)).encode("ascii") + icerik).hexdigest()
+def _blob_sha(icerik, algo="sha256"):
+    """Git blob SHA'sini hesaplar (depo sha256 veya sha1 olabilir)."""
+    return hashlib.new(
+        algo, ("blob %d\0" % len(icerik)).encode("ascii") + icerik).hexdigest()
+
+
+def _icerik_dogrula(icerik, sha, boyut=None):
+    if boyut is not None and len(icerik) != boyut:
+        return False
+    algo = "sha256" if len(sha or "") > 40 else "sha1"
+    try:
+        return _blob_sha(icerik, algo) == sha
+    except Exception:
+        return False
 
 
 def _surum_oku():
@@ -92,6 +103,8 @@ def guncelle():
         return False
     uzak = {e["path"]: e["sha"] for e in agac
             if e.get("type") == "blob" and _izinli(e.get("path", ""))}
+    boyutlar = {e["path"]: e.get("size") for e in agac
+                if e.get("type") == "blob" and _izinli(e.get("path", ""))}
     if uzak == yerel["dosyalar"]:
         yerel["etag"] = r.headers.get("ETag", "")
         _surum_yaz(yerel)
@@ -111,7 +124,7 @@ def guncelle():
             if yanit.status_code != 200:
                 return False
             icerik = yanit.content
-            if _blob_sha(icerik) != uzak[yol]:
+            if not _icerik_dogrula(icerik, uzak[yol], boyutlar.get(yol)):
                 return False
             hedef = os.path.join(_STAGING, yol.replace("/", os.sep))
             os.makedirs(os.path.dirname(hedef), exist_ok=True)

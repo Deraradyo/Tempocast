@@ -4646,6 +4646,15 @@ class TomBot(QObject):
                 return
             self.send(channel, yanit)
             gonderildi = True
+            # Yapay zekanin kanalda verdigi cevabi sesli de oku.
+            try:
+                self._dj_voice(_tts_metin(yanit), "DJ Program - AI Sohbet",
+                               istek_korumali=False)
+            except Exception as e:
+                try:
+                    self.log.emit("[TOM] AI ses uretme hatasi: %r" % (e,))
+                except Exception:
+                    pass
         except Exception as e:
             try:
                 self.log.emit("[TOM] AI sohbet hatasi (%s): %r" %
