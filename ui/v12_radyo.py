@@ -944,38 +944,6 @@ class V12Radyo(QWidget):
         self.mikser = _DjMixer()
         self.mikser.setFixedHeight(96)
         ml.addWidget(self.mikser)
-
-        self.saat_lbl = _label(
-            "color:#F3D27A;font-size:26px;font-weight:bold;background:transparent;")
-        self.saat_lbl.setText("--:--:--")
-        ml.addWidget(self.saat_lbl, 0, Qt.AlignHCenter)
-        self.tarih_lbl = _label(
-            "color:#D4AF37;font-size:15px;font-weight:bold;background:transparent;")
-        self.tarih_lbl.setText("")
-        ml.addWidget(self.tarih_lbl, 0, Qt.AlignHCenter)
-        self._saat_tik()
-        api_sat = QHBoxLayout()
-        api_sat.setSpacing(8)
-        self.api_wifi = _Wifi()
-        self.api_wifi.set_bagli(False)
-        self.api_wifi.setToolTip("API baglantisi")
-        api_sat.addWidget(self.api_wifi)
-        self.api_durum_lbl = _label(
-            "color:#E8892B;font-size:15px;font-weight:bold;background:transparent;")
-        self.api_durum_lbl.setText("API KOPTU")
-        api_sat.addWidget(self.api_durum_lbl)
-        api_sat.addStretch(1)
-        ml.addLayout(api_sat)
-
-        self.bot_ad_lbl = _label(
-            "color:#F3D27A;font-size:17px;font-weight:900;background:transparent;")
-        self.bot_ad_lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + "Tom")
-        ml.addWidget(self.bot_ad_lbl, 0, Qt.AlignHCenter)
-        self.bot_durum_lbl = _label(
-            "color:#E8892B;font-size:14px;font-weight:bold;background:transparent;")
-        self.bot_durum_lbl.setText("\u25cf Koptu")
-        self.bot_durum_lbl.setToolTip("Bot sunucu baglantisi")
-        ml.addWidget(self.bot_durum_lbl, 0, Qt.AlignHCenter)
         return m
 
     def _ust_kartlar(self):
@@ -1024,10 +992,10 @@ class V12Radyo(QWidget):
         sat.addWidget(self.yayin_sure_lbl)
         sat.addStretch(1)
         k1.lay.addLayout(sat)
-        row.addWidget(k1, 1)
+        row.addWidget(k1, 10)
 
         k2 = self._kart("\U0001f3b5  \u00c7ALAN \u015eARKI", *_BAND_CALAN, odak=False)
-        k2.setFixedHeight(160)
+        k2.setFixedHeight(170)
         self.sarki_lbl = _SarkiBasligi(
             "\U0001f3b5 \u00c7alan: -", "#F3D27A", 20)
         k2.lay.addWidget(self.sarki_lbl, 1)
@@ -1056,28 +1024,57 @@ class V12Radyo(QWidget):
         dur.addStretch(1)
         k2.lay.addLayout(dur)
         k2.lay.addStretch(1)
-        row.addWidget(k2, 2)
+        row.addWidget(k2, 20)
 
-        k3 = self._kart("\U0001f4ca  B\u0130LG\u0130LER", *_BAND_BILGI, odak=False)
-        k3.setFixedHeight(190)
-        k3.lay.setSpacing(8)
-        self.bilgi_sarki = _label(
-            "color:#F3D27A;font-size:16px;font-weight:bold;background:transparent;")
-        self.bilgi_istek = _label(
-            "color:#F3D27A;font-size:16px;font-weight:bold;background:transparent;")
-        self.bilgi_reklam = _label(
-            "color:#F3D27A;font-size:16px;font-weight:bold;background:transparent;")
-        self.bilgi_mik = _label(
-            "color:#F3D27A;font-size:16px;font-weight:bold;background:transparent;")
-        self.bilgi_bit = _label(
-            "color:#F3D27A;font-size:16px;font-weight:bold;background:transparent;")
-        k3.lay.addWidget(self.bilgi_sarki)
-        k3.lay.addWidget(self.bilgi_istek)
-        k3.lay.addWidget(self.bilgi_reklam)
-        k3.lay.addWidget(self.bilgi_mik)
-        k3.lay.addWidget(self.bilgi_bit)
+        k3 = self._kart("\U0001f550  SAAT / DURUM", *_BAND_BILGI, odak=False)
+        k3.setFixedHeight(170)
+        k3.lay.setContentsMargins(10, 6, 10, 6)
+        k3.lay.setSpacing(4)
+        u3d = aktif_tema() == _3D_TEMA
+        pal = palette()
+        self.saat_lbl = _label(
+            "color:%s;font-size:24px;font-weight:900;background:transparent;"
+            % pal["text"])
+        self.saat_lbl.setMinimumWidth(0)
+        self.saat_lbl.setText("--:--:--")
+        k3.lay.addWidget(self.saat_lbl, 0, Qt.AlignHCenter)
+        self.tarih_lbl = _label(
+            "color:%s;font-size:11px;font-weight:bold;background:transparent;"
+            % pal["sub"])
+        self.tarih_lbl.setMinimumWidth(0)
+        self.tarih_lbl.setText("")
+        k3.lay.addWidget(self.tarih_lbl, 0, Qt.AlignHCenter)
+        self._saat_tik()
+
+        api_sat = QHBoxLayout()
+        api_sat.setSpacing(6)
+        self.api_wifi = _Wifi()
+        self.api_wifi.set_bagli(False)
+        self.api_wifi.setToolTip("API baglantisi")
+        api_sat.addWidget(self.api_wifi)
+        self.api_durum_lbl = _label(
+            "color:#E8892B;font-size:13px;font-weight:bold;background:transparent;")
+        self.api_durum_lbl.setText("API KOPTU")
+        api_sat.addWidget(self.api_durum_lbl)
+        api_sat.addStretch(1)
+        k3.lay.addLayout(api_sat)
+
+        bot_sat = QHBoxLayout()
+        bot_sat.setSpacing(6)
+        self.bot_ad_lbl = _label(
+            "color:%s;font-size:13px;font-weight:900;background:transparent;"
+            % pal["sub"])
+        self.bot_ad_lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + "Tom")
+        self.bot_durum_lbl = _label(
+            "color:#E8892B;font-size:13px;font-weight:bold;background:transparent;")
+        self.bot_durum_lbl.setText("\u25cf Koptu")
+        self.bot_durum_lbl.setToolTip("Bot sunucu baglantisi")
+        bot_sat.addWidget(self.bot_ad_lbl)
+        bot_sat.addStretch(1)
+        bot_sat.addWidget(self.bot_durum_lbl)
+        k3.lay.addLayout(bot_sat)
         k3.lay.addStretch(1)
-        row.addWidget(k3, 1)
+        row.addWidget(k3, 13)
         return row
 
     def _transport(self):
@@ -1812,12 +1809,6 @@ class V12Radyo(QWidget):
                     self.kalan_lbl.setText("\u23f3 Kalan: --:--")
             except Exception:
                 pass
-            self.bilgi_sarki.setText(f"\U0001f3b5 \u015eark\u0131: {len(e.queue)}")
-            self.bilgi_istek.setText(f"\U0001f4ac \u0130stek: {e.istek_count()}")
-            self.bilgi_reklam.setText(f"\U0001f4e2 Reklam: {len(e.singles)}")
-            mik_durum = "A\u00c7IK" if (e.mic_active or e.auto_mic) else "KAPALI"
-            self.bilgi_mik.setText(f"\U0001f3a4 Mikrofon: {mik_durum}")
-            self.bilgi_bit.setText("\u26a1 Bitrate: 128 kbps")
             if e.is_talking:
                 self.mik_durum.setText("D\u0130NAM\u0130K OLARAK A\u00c7IK")
                 self.mik_durum.setStyleSheet(
