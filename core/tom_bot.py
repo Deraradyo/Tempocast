@@ -1867,6 +1867,8 @@ class TomBot(QObject):
         self._last_voice_anons_time = 0.0
         self._voice_anons_lock = threading.Lock()
         self._aralik_atla = False
+        self._panel_sesli = []
+        self._panel_sesli_lock = threading.Lock()
         self._dj_icerik_sub = 0
         self._nasil_timer = QTimer(self)
         self._nasil_timer.setInterval(30 * 60 * 1000)
@@ -3383,16 +3385,15 @@ class TomBot(QObject):
                         or len(yanit) < 200 or len(yanit) > 2200):
                     yanit = _HIKAYE_ANONS
             self.send(channel, self._kose_hazir_mesaji(kime, tur))
-            self.anons_goster.emit(ad, kime,
-                                   "Bu {ad} {kime} istedi:\n{yanit}".format(
-                                       ad=ad.lower(), kime=kime,
-                                       yanit=yanit[:1400]))
-            self._dj_voice(
-                "{k1} bu {ad_okunus}'yi istedi; işte {k1} için geliyor: "
-                "{metin}".format(k1=kime, ad_okunus=ad.lower(),
-                                 metin=_tts_metin(yanit)),
-                "DJ Program - {ad}".format(ad=ad.title()),
-                istek_korumali=True, atla_engel=True)
+            self._panel_anons(
+                ad, kime,
+                "Bu {ad} {kime} istedi:\n{yanit}".format(
+                    ad=ad.lower(), kime=kime, yanit=yanit[:1400]),
+                ses_metin="{k1} bu {ad_okunus}'yi istedi; işte {k1} için geliyor: "
+                          "{metin}".format(k1=kime, ad_okunus=ad.lower(),
+                                           metin=_tts_metin(yanit)),
+                baslik="DJ Program - {ad}".format(ad=ad.title()),
+                istek_korumali=True)
         except Exception:
             try:
                 sablon = _SIIR_ANONS if tur == "siir" else _HIKAYE_ANONS
@@ -3431,9 +3432,9 @@ class TomBot(QObject):
     def _kutla_hazir(self, channel, nick, kime):
         mesaj = _random.choice(_DOGUM_GUNU_MESAJ).format(kime=kime, est=nick)
         mesaj_ascii = _meta_yorum_sil(_anons_temizle(mesaj))
-        self.anons_goster.emit("DOGUM GUNU", nick, mesaj_ascii)
-        self._dj_voice(mesaj_ascii, "DJ Program - Dogum Gunu",
-                       istek_korumali=True)
+        self._panel_anons("DOGUM GUNU", nick, mesaj_ascii, mesaj_ascii,
+                          baslik="DJ Program - Dogum Gunu",
+                          istek_korumali=True)
 
     def _kutla_worker(self, channel, nick, kime, cfg):
         try:
@@ -3469,10 +3470,10 @@ class TomBot(QObject):
                     or _self_atif_mi(yanit)):
                 yanit = _random.choice(_DOGUM_GUNU_MESAJ).format(
                     kime=kime, est=nick)
-            self.anons_goster.emit("DOGUM GUNU", nick,
-                                   _anons_temizle(yanit))
-            self._dj_voice(_tts_metin(yanit), "DJ Program - Dogum Gunu",
-                           istek_korumali=True)
+            self._panel_anons("DOGUM GUNU", nick, _anons_temizle(yanit),
+                              _tts_metin(yanit),
+                              baslik="DJ Program - Dogum Gunu",
+                              istek_korumali=True)
         except Exception:
             self._kutla_hazir(channel, nick, kime)
 
@@ -3522,23 +3523,51 @@ class TomBot(QObject):
                  "arastirmasini tamamladim; iste sana ozel "
                  "ozellikler! {i} {e}").format(n=nick, b=burc_ad,
                                                i=icerik, e=espri)
-        self.anons_goster.emit("FAL", nick, metin)
-        self._dj_voice(metin, "DJ Program - Fal", istek_korumali=False,
-                       atla_engel=True)
+        self._panel_anons("FAL", nick, metin, metin,
+                          baslik="DJ Program - Fal", istek_korumali=False)
 
-    def _istek_anonsu(self, nick, metin):
+    def _panel_anons(self, etiket, nick, metin, ses_metin=None,
+                     ses=True, baslik=None, **ses_kw):
+        if not etiket or not metin:
+            return
+        with self._panel_sesli_lock:
+            self._panel_sesli.append((etiket, metin, _time.time()))
+            if len(self._panel_sesli) > 80:
+                del self._panel_sesli[:-80]
         try:
-            self.anons_goster.emit("ISTEK", nick, metin)
+            self.anons_goster.emit(etiket, nick, metin)
         except Exception:
             pass
-        try:
-            self._dj_voice(_tts_metin(metin), "DJ Program - Istek Kosesi",
-                           atla_engel=True)
-        except Exception as e:
+        if ses:
             try:
-                self.log.emit("[TOM] Istek ses uretme hatasi: %r" % (e,))
-            except Exception:
-                pass
+                self._dj_voice(_tts_metin(ses_metin or metin),
+                               baslik or ("DJ Program - " + str(etiket)),
+                               atla_engel=True, **ses_kw)
+            except Exception as e:
+                try:
+                    self.log.emit("[TOM] Panel anons ses hatasi: %r" % (e,))
+                except Exception:
+                    pass
+
+    def panel_anons_seslendir(self, etiket, nick, metin):
+        if not etiket or not metin or etiket == "ANONS UYARI":
+            return
+        simdi = _time.time()
+        with self._panel_sesli_lock:
+            kayitlar = list(self._panel_sesli)
+        for e, m, t in reversed(kayitlar):
+            if simdi - t > 20:
+                break
+            if e == etiket and m == metin:
+                return
+        _anons_debug("Panel anonsu seslendiriliyor | %s | %s"
+                     % (etiket, str(metin)[:90]))
+        self._panel_anons(etiket, nick, metin,
+                          baslik="DJ Program - " + str(etiket))
+
+    def _istek_anonsu(self, nick, metin):
+        self._panel_anons("ISTEK", nick, metin,
+                          baslik="DJ Program - Istek Kosesi")
 
     def anons_sarki(self, nick, title):
         if not self.enabled or not self.broadcast_active:
@@ -3787,7 +3816,9 @@ class TomBot(QObject):
                                istek_korumali=False)
                 return
             if tip == "nasil":
-                if not self._calan_istek():
+                if self._calan_istek():
+                    self._dj_voice(_DJ_AILE_SES(), "DJ Program - Seslenme")
+                else:
                     self._dj_voice(_DJ_NASIL_ISTEK_SES(),
                                    "DJ Program - Nasil Istek",
                                    istek_korumali=True)
@@ -3798,7 +3829,10 @@ class TomBot(QObject):
                                istek_korumali=True)
                 return
             if tip == "bilmece":
-                self._bilmece_baslat()
+                if self._bilmece is not None:
+                    self._dj_voice(_DJ_KIMLIK_SES(), "DJ Program - Kimlik")
+                else:
+                    self._bilmece_baslat()
                 return
             if tip == "geveze":
                 g = _geveze_ozet(3)
@@ -3821,8 +3855,6 @@ class TomBot(QObject):
                 self._dj_seslenme(istek_yok=istek_yok)
         except Exception as e:
             _anons_debug("dj_interlude HATA | %r" % (e,))
-        finally:
-            self._aralik_atla = False
 
     def _dj_istek_liste(self, istekler=None, toplam=None):
         """Bekleyen istek kuyrugunu sira ve isteyen kisiyle anlatir."""
@@ -3990,8 +4022,9 @@ class TomBot(QObject):
                          % ("OK" if caldi else "ATLANDI", len(parcalar)))
             if caldi:
                 try:
-                    self.anons_goster.emit(
-                        "ANONS", "DJ", "Top 5 istek listesi yayında.")
+                    self._panel_anons(
+                        "ANONS", "DJ", "Top 5 istek listesi yayında.",
+                        ses=False)
                 except Exception:
                     pass
         except Exception as e:
@@ -4094,6 +4127,8 @@ class TomBot(QObject):
         voice_cfg = (load_config() or {}).get("dj", {}) or {}
         if not voice_cfg.get("voice_anons_enabled", False):
             return False
+        if self._aralik_atla or getattr(self, "_interlude_izin", False):
+            return True
         interval = int(voice_cfg.get("voice_anons_interval_sec", 45) or 45)
         now = _time.time()
         with self._voice_anons_lock:
@@ -4155,9 +4190,10 @@ class TomBot(QObject):
                     _anons_debug("DJ ses uretmedi | %s | ekrana uyari basildi"
                                  % baslik)
                     try:
-                        self.anons_goster.emit(
+                        self._panel_anons(
                             "ANONS UYARI", "DJ",
-                            "Ses uretilemedi, anons yayina gitmedi.")
+                            "Ses uretilemedi, anons yayina gitmedi.",
+                            ses=False)
                     except Exception:
                         pass
                     if dosya_yolu:
@@ -4171,11 +4207,13 @@ class TomBot(QObject):
                          % (baslik, "EVET" if caldi else "HAYIR"))
             try:
                 if caldi:
-                    self.anons_goster.emit("ANONS", "DJ", tts_metin[:160])
+                    self._panel_anons("ANONS", "DJ", tts_metin[:160],
+                                      ses=False)
                 else:
-                    self.anons_goster.emit(
+                    self._panel_anons(
                         "ANONS UYARI", "DJ",
-                        "Ses uretilemedi, anons yayina gitmedi.")
+                        "Ses uretilemedi, anons yayina gitmedi.",
+                        ses=False)
             except Exception:
                 pass
             if dosya_yolu:

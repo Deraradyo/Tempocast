@@ -5617,6 +5617,10 @@ class DJPanel(QWidget):
         if not etiket or not metin:
             self.gecici_label.hide()
             return
+        try:
+            self._tom_bot.panel_anons_seslendir(etiket, nick, metin)
+        except Exception:
+            pass
         if etiket in ("SIIR", "HIKAYE", "DOGUM GUNU"):
             self._kose_kutusu.hide()
             self.gecici_label.hide()

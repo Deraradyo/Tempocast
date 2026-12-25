@@ -1559,6 +1559,7 @@ class DJEngine:
         self._voice_anons_active = True
         self._voice_stream_done = not stream
         self.jingle_title = title
+        self._sinir_bekliyor = True
         self.on_single_state(True, title)
         self.on_status("Sesli anons caliniyor...")
         return True
@@ -1961,6 +1962,11 @@ class DJEngine:
 
     def _start_song_frames(self, idx, path, title, frames):
         with self._lock:
+            if (self._sinir_bekliyor
+                    or (self._voice_anons_active
+                        and self.jingle_frames is not None)):
+                self._deferred_song_start = (idx, path, title, frames)
+                return
             self._frames = frames
             self._frame_pos = 0
             self.current_index = idx
