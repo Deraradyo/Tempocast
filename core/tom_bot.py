@@ -3204,8 +3204,7 @@ class TomBot(QObject):
 
     def _fikra_worker(self, channel, nick, cfg):
         try:
-            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                            cfg["base_url"])
+            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
             if not svc.ready:
                 self._fikra_gonder(channel, nick, self._yerel_fikra())
                 return
@@ -3331,8 +3330,7 @@ class TomBot(QObject):
 
     def _komut_kose_worker(self, channel, kime, tur, cfg):
         try:
-            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                            cfg["base_url"])
+            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
             if not svc.ready:
                 self.send(channel,
                           f"\x03\x02\x0306{kime}\x03\x0f \x0306"
@@ -3439,8 +3437,7 @@ class TomBot(QObject):
 
     def _kutla_worker(self, channel, nick, kime, cfg):
         try:
-            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                            cfg["base_url"])
+            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
             if not svc.ready:
                 self._kutla_hazir(channel, nick, kime)
                 return
@@ -3529,6 +3526,20 @@ class TomBot(QObject):
         self._dj_voice(metin, "DJ Program - Fal", istek_korumali=False,
                        atla_engel=True)
 
+    def _istek_anonsu(self, nick, metin):
+        try:
+            self.anons_goster.emit("ISTEK", nick, metin)
+        except Exception:
+            pass
+        try:
+            self._dj_voice(_tts_metin(metin), "DJ Program - Istek Kosesi",
+                           atla_engel=True)
+        except Exception as e:
+            try:
+                self.log.emit("[TOM] Istek ses uretme hatasi: %r" % (e,))
+            except Exception:
+                pass
+
     def anons_sarki(self, nick, title):
         if not self.enabled or not self.broadcast_active:
             return
@@ -3546,21 +3557,18 @@ class TomBot(QObject):
         if not (cfg["api_enabled"]
                 and cfg["provider"] in ("gemini", "openai")
                 and cfg["api_key"] and cfg["model"]):
-            self.anons_goster.emit(
-                "ISTEK", nick,
-                _anons_temizle(_ISTEK_ANONS_TPL(nick, t)))
+            self._istek_anonsu(
+                nick, _anons_temizle(_ISTEK_ANONS_TPL(nick, t)))
             return
         threading.Thread(target=self._anons_worker,
                          args=(nick, t, cfg), daemon=True).start()
 
     def _anons_worker(self, nick, title, cfg):
         try:
-            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                            cfg["base_url"])
+            svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
             if not svc.ready:
-                self.anons_goster.emit(
-                    "ISTEK", nick,
-                    _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
+                self._istek_anonsu(
+                    nick, _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
                 return
             bot = cfg["botname"] or "Tom"
             sistem = (
@@ -3600,24 +3608,23 @@ class TomBot(QObject):
                     or not _ai_kimlik_siz_mi(yanit)
                     or _self_atif_mi(yanit)
                     or _istek_anons_iptal_mi(yanit)):
-                self.anons_goster.emit(
-                    "ISTEK", nick,
-                    _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
+                self._istek_anonsu(
+                    nick, _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
                 return
             yanit = _anons_temizle(yanit)
             if not yanit:
-                self.anons_goster.emit(
-                    "ISTEK", nick,
-                    _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
+                self._istek_anonsu(
+                    nick, _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
                 return
             if len(yanit) > 400:
                 yanit = yanit[:400].rsplit(" ", 1)[0] + ".."
-            self.anons_goster.emit("ISTEK", nick, yanit)
-        except Exception:
+            _anons_debug("Istek anonsu | %s | %s" % (nick, yanit[:100]))
+            self._istek_anonsu(nick, yanit)
+        except Exception as e:
+            _anons_debug("Istek anonsu hatasi | %s | %r" % (nick, e))
             try:
-                self.anons_goster.emit(
-                    "ISTEK", nick,
-                    _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
+                self._istek_anonsu(
+                    nick, _anons_temizle(_ISTEK_ANONS_TPL(nick, title)))
             except Exception:
                 pass
 
@@ -3692,8 +3699,7 @@ class TomBot(QObject):
         try:
             metin = _ISTEK_KISA_SES(nick, title)
             if cfg["provider"] in ("gemini", "openai") and cfg["api_key"] and cfg["model"]:
-                svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                                cfg["base_url"])
+                svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
                 if svc.ready:
                     bot = cfg["botname"] or "Tom"
                     sistem = (
@@ -4263,8 +4269,7 @@ class TomBot(QObject):
             pass
 
     def _dj_icerik_metin(self, tur, cfg):
-        svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"],
-                        cfg["base_url"])
+        svc = AIService(cfg["provider"], cfg["api_key"], cfg["model"])
         if not svc.ready:
             return None, None
         bot = cfg["botname"] or "Tom"
