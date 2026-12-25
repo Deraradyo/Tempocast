@@ -109,11 +109,11 @@ def _btn_qss(renk, hover, yukseklik=None, font_size=14):
             f" color:{t['card2']}; border:2px solid {t['text']}; }}")
     return (
         f"QPushButton {{ background:{renk}; color:{metin_rengi(renk)};"
-        f" border:1px solid rgba(255, 244, 214, 70); border-radius:8px;"
-        f" font-size:{font_size}px; font-weight:bold; padding:0 12px;{h} }}"
+        f" border:2px solid rgba(255, 244, 214, 90); border-radius:8px;"
+        f" font-size:{font_size}px; font-weight:900; padding:0 12px;{h} }}"
         f"QPushButton:hover {{ background:{hover};"
         f" color:{metin_rengi(hover)}; }}"
-        f"QPushButton:disabled {{ background:#3A2A08; color:#D4AF37; }}"
+        f"QPushButton:disabled {{ background:#3A2A08; color:#FFF4D6; }}"
         f"QPushButton:checked {{ background:{hover}; color:{metin_rengi(hover)};"
         f" border:2px solid #FFF4D6; }}")
 
@@ -803,7 +803,7 @@ class V12Radyo(QWidget):
                 f" stop:0.6 {pal['border']}, stop:1 {pal['list_sel']});"
                 f" color:{pal['card2']}; border:2px solid {pal['list_sel']};"
                 f" border-top:2px solid {pal['accent2']}; border-radius:9px;"
-                f" font-size:14px; font-weight:900; padding-left:12px;"
+                f" font-size:15px; font-weight:900; padding-left:12px;"
                 f" text-align:left; height:38px; }}"
                 f"QPushButton:hover {{"
                 f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
@@ -814,10 +814,12 @@ class V12Radyo(QWidget):
                 f" color:{pal['accent2']}; }}")
         return (
             f"QPushButton {{ background:#211703; color:#FFF4D6;"
-            f" border:1px solid {renk}; border-radius:8px;"
-            f" font-size:14px; font-weight:bold; padding-left:12px;"
+            f" border:2px solid {renk}; border-radius:8px;"
+            f" font-size:15px; font-weight:900; padding-left:12px;"
             f" text-align:left; height:38px; }}"
-            f"QPushButton:hover {{ background:{renk}; border:1px solid #FFF4D6; }}")
+            f"QPushButton:hover {{ background:{renk}; color:#FFF9E6;"
+            f" border:2px solid #FFF4D6; }}"
+            f"QPushButton:pressed {{ background:{renk}; color:#FFF9E6; }}")
 
     def _liste(self, font=14):
         t = palette()
@@ -921,24 +923,15 @@ class V12Radyo(QWidget):
              self._radyo_kontrol_ac)
         ml.addSpacing(6)
 
-        ayar = self._btn(
-            "\u2699  AYARLAR", _GRI, _GRI_H, self.p._open_settings)
-        ml.addWidget(ayar)
-        irc = self._btn(
-            "\U0001f5e8  BOT AYARLARI", _GRI, _GRI_H, self.p._open_irc_settings)
-        ml.addWidget(irc)
-        lis = self._btn(
-            "\U0001f510  L\u0130SANS", _GRI, _GRI_H, getattr(self.p, "_v12_lisans", lambda: None))
-        ml.addWidget(lis)
-        tema = self._btn(
-            "\U0001f3a8  TEMALAR", _GRI, _GRI_H,
-            getattr(self.p, "_v12_temalar", lambda: None))
+        _nav("\u2699  AYARLAR", _GRI, self.p._open_settings)
+        _nav("\U0001f5e8  BOT AYARLARI", _GRI, self.p._open_irc_settings)
+        _nav("\U0001f510  L\u0130SANS", _GRI,
+             getattr(self.p, "_v12_lisans", lambda: None))
+        tema = _nav("\U0001f3a8  TEMALAR", _GRI,
+                    getattr(self.p, "_v12_temalar", lambda: None))
         tema.setToolTip("Aray\u00fcz rengini de\u011fi\u015ftir")
-        ml.addWidget(tema)
-        gunc = self._btn(
-            "\u2b06  G\u00dcNCELLE", _GRI, _GRI_H,
-            getattr(self.p, "_v12_guncelle", lambda: None))
-        ml.addWidget(gunc)
+        _nav("\u2b06  G\u00dcNCELLE", _GRI,
+             getattr(self.p, "_v12_guncelle", lambda: None))
         ml.addStretch(1)
 
         self.mikser = _DjMixer()
