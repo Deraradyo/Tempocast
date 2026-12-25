@@ -508,7 +508,7 @@ class _Wifi(QWidget):
 
     def __init__(self, anne=None):
         super().__init__(anne)
-        self.setFixedSize(52, 44)
+        self.setFixedSize(30, 24)
         self._bagli = False
 
     def set_bagli(self, v):
@@ -520,20 +520,23 @@ class _Wifi(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
+        sx, sy = w / 52.0, h / 44.0
+        r = lambda v: int(round(v))
         p.setPen(QPen(QColor(t["border"]), 1))
         p.setBrush(QColor(t["card"]))
-        p.drawRoundedRect(0, 0, w, h, 10, 10)
+        p.drawRoundedRect(0, 0, w, h, r(10 * sx), r(10 * sy))
         renk = QColor(t["green"]) if self._bagli else QColor(t["danger"])
         aci = QColor(t["green"]) if self._bagli else QColor(t["danger"])
-        p.setPen(QPen(renk, 5))
+        kalem = max(2, r(5 * min(sx, sy)))
+        p.setPen(QPen(renk, kalem))
         p.setBrush(Qt.NoBrush)
-        p.drawArc(QRectF(9, 1, 34, 32), 25 * 16, 130 * 16)
-        p.drawArc(QRectF(14, 5, 24, 24), 30 * 16, 120 * 16)
-        p.setPen(QPen(aci, 5))
-        p.drawArc(QRectF(19, 9, 14, 14), 40 * 16, 100 * 16)
+        p.drawArc(QRectF(r(9 * sx), r(1 * sy), r(34 * sx), r(32 * sy)), 25 * 16, 130 * 16)
+        p.drawArc(QRectF(r(14 * sx), r(5 * sy), r(24 * sx), r(24 * sy)), 30 * 16, 120 * 16)
+        p.setPen(QPen(aci, kalem))
+        p.drawArc(QRectF(r(19 * sx), r(9 * sy), r(14 * sx), r(14 * sy)), 40 * 16, 100 * 16)
         p.setPen(Qt.NoPen)
         p.setBrush(renk)
-        p.drawEllipse(21, 35, 10, 10)
+        p.drawEllipse(r(21 * sx), r(35 * sy), r(10 * sx), r(10 * sy))
         p.end()
 
 
@@ -804,7 +807,7 @@ class V12Radyo(QWidget):
                 f" color:{pal['card2']}; border:2px solid {pal['list_sel']};"
                 f" border-top:2px solid {pal['accent2']}; border-radius:9px;"
                 f" font-size:15px; font-weight:900; padding-left:12px;"
-                f" text-align:left; height:38px; }}"
+                f" text-align:left; height:34px; }}"
                 f"QPushButton:hover {{"
                 f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
                 f" stop:0 {pal['text']}, stop:0.3 {pal['accent2']},"
@@ -816,7 +819,7 @@ class V12Radyo(QWidget):
             f"QPushButton {{ background:#211703; color:#FFF4D6;"
             f" border:2px solid {renk}; border-radius:8px;"
             f" font-size:15px; font-weight:900; padding-left:12px;"
-            f" text-align:left; height:38px; }}"
+            f" text-align:left; height:34px; }}"
             f"QPushButton:hover {{ background:{renk}; color:#FFF9E6;"
             f" border:2px solid #FFF4D6; }}"
             f"QPushButton:pressed {{ background:{renk}; color:#FFF9E6; }}")
@@ -1022,7 +1025,7 @@ class V12Radyo(QWidget):
         k3 = self._kart("\U0001f550  SAAT / DURUM", *_BAND_BILGI, odak=False)
         k3.setFixedHeight(170)
         k3.lay.setContentsMargins(8, 6, 8, 8)
-        k3.lay.setSpacing(7)
+        k3.lay.setSpacing(4)
         baslik_lbl = k3.band.findChild(QLabel)
         if baslik_lbl is not None:
             baslik_lbl.setAlignment(Qt.AlignHCenter)
@@ -1034,7 +1037,7 @@ class V12Radyo(QWidget):
         pal = palette()
         k3.lay.addStretch(1)
         self.saat_lbl = _label(
-            "color:%s;font-size:26px;font-weight:900;background:transparent;"
+            "color:%s;font-size:24px;font-weight:900;background:transparent;"
             % pal["text"])
         self.saat_lbl.setMinimumWidth(0)
         self.saat_lbl.setAlignment(Qt.AlignHCenter)
@@ -1056,35 +1059,60 @@ class V12Radyo(QWidget):
             f" border-radius:1px; }}")
         k3.lay.addWidget(ayirici)
 
-        api_sat = QHBoxLayout()
-        api_sat.setContentsMargins(0, 0, 0, 0)
-        api_sat.setSpacing(7)
-        api_sat.setAlignment(Qt.AlignHCenter)
+        durum_sat = QHBoxLayout()
+        durum_sat.setContentsMargins(0, 0, 0, 0)
+        durum_sat.setSpacing(6)
+        durum_sat.setAlignment(Qt.AlignHCenter)
+
+        api_sut = QVBoxLayout()
+        api_sut.setContentsMargins(0, 0, 0, 0)
+        api_sut.setSpacing(2)
+        api_bas = QHBoxLayout()
+        api_bas.setContentsMargins(0, 0, 0, 0)
+        api_bas.setSpacing(3)
+        api_bas.setAlignment(Qt.AlignHCenter)
         self.api_wifi = _Wifi()
         self.api_wifi.set_bagli(False)
         self.api_wifi.setToolTip("API baglantisi")
-        api_sat.addWidget(self.api_wifi)
-        self.api_durum_lbl = _label(
-            "color:#E8892B;font-size:13px;font-weight:900;background:transparent;")
-        self.api_durum_lbl.setText("API KOPTU")
-        api_sat.addWidget(self.api_durum_lbl)
-        k3.lay.addLayout(api_sat)
-
-        bot_sat = QHBoxLayout()
-        bot_sat.setContentsMargins(0, 0, 0, 0)
-        bot_sat.setSpacing(10)
-        bot_sat.setAlignment(Qt.AlignHCenter)
-        self.bot_ad_lbl = _label(
-            "color:%s;font-size:13px;font-weight:900;background:transparent;"
+        api_bas.addWidget(self.api_wifi)
+        api_ad = _label(
+            "color:%s;font-size:11px;font-weight:900;background:transparent;"
             % pal["sub"])
-        self.bot_ad_lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + "Tom")
+        api_ad.setAlignment(Qt.AlignHCenter)
+        api_ad.setText("API")
+        api_bas.addWidget(api_ad)
+        api_sut.addLayout(api_bas)
+        self.api_durum_lbl = _label(
+            "color:#E8892B;font-size:11px;font-weight:900;background:transparent;")
+        self.api_durum_lbl.setAlignment(Qt.AlignHCenter)
+        self.api_durum_lbl.setText("KOPTU")
+        api_sut.addWidget(self.api_durum_lbl)
+        durum_sat.addLayout(api_sut)
+
+        bol = QFrame()
+        bol.setFixedWidth(1)
+        bol.setFixedHeight(44)
+        bol.setStyleSheet(
+            f"QFrame {{ background:{pal['border']}; border:none; }}")
+        durum_sat.addWidget(bol)
+
+        bot_sut = QVBoxLayout()
+        bot_sut.setContentsMargins(0, 0, 0, 0)
+        bot_sut.setSpacing(2)
+        self.bot_ad_lbl = _label(
+            "color:%s;font-size:11px;font-weight:900;background:transparent;"
+            % pal["sub"])
+        self.bot_ad_lbl.setAlignment(Qt.AlignHCenter)
+        self.bot_ad_lbl.setText(("\u265b " if u3d else "\U0001f916 ") + "Tom")
+        bot_sut.addWidget(self.bot_ad_lbl)
         self.bot_durum_lbl = _label(
-            "color:#E8892B;font-size:13px;font-weight:900;background:transparent;")
+            "color:#E8892B;font-size:11px;font-weight:900;background:transparent;")
+        self.bot_durum_lbl.setAlignment(Qt.AlignHCenter)
         self.bot_durum_lbl.setText("\u25cf Koptu")
         self.bot_durum_lbl.setToolTip("Bot sunucu baglantisi")
-        bot_sat.addWidget(self.bot_ad_lbl)
-        bot_sat.addWidget(self.bot_durum_lbl)
-        k3.lay.addLayout(bot_sat)
+        bot_sut.addWidget(self.bot_durum_lbl)
+        durum_sat.addLayout(bot_sut)
+        k3.lay.addLayout(durum_sat)
         k3.lay.addStretch(1)
         row.addWidget(k3, 13)
         return row
@@ -1744,7 +1772,7 @@ class V12Radyo(QWidget):
                 self.bot_durum_lbl.setText("\u25cf Koptu")
                 renk = palette()["danger"]
             self.bot_durum_lbl.setStyleSheet(
-                "color:%s;font-size:14px;font-weight:bold;"
+                "color:%s;font-size:11px;font-weight:900;"
                 "background:transparent;" % renk)
         except Exception:
             pass
@@ -1867,14 +1895,14 @@ class V12Radyo(QWidget):
                 bagli = bool(self.p._api_hazir())
                 self.api_wifi.set_bagli(bagli)
                 if bagli:
-                    self.api_durum_lbl.setText("API BA\u011eLI")
+                    self.api_durum_lbl.setText("BA\u011eLI")
                     self.api_durum_lbl.setStyleSheet(
-                        "color:%s;font-size:15px;font-weight:bold;"
+                        "color:%s;font-size:11px;font-weight:900;"
                         "background:transparent;" % palette()["green"])
                 else:
-                    self.api_durum_lbl.setText("API KOPTU")
+                    self.api_durum_lbl.setText("KOPTU")
                     self.api_durum_lbl.setStyleSheet(
-                        "color:%s;font-size:15px;font-weight:bold;"
+                        "color:%s;font-size:11px;font-weight:900;"
                         "background:transparent;" % palette()["danger"])
             except Exception:
                 pass
