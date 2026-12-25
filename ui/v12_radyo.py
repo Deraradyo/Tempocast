@@ -1021,49 +1021,68 @@ class V12Radyo(QWidget):
 
         k3 = self._kart("\U0001f550  SAAT / DURUM", *_BAND_BILGI, odak=False)
         k3.setFixedHeight(170)
-        k3.lay.setContentsMargins(10, 6, 10, 6)
-        k3.lay.setSpacing(4)
+        k3.lay.setContentsMargins(8, 6, 8, 8)
+        k3.lay.setSpacing(7)
+        baslik_lbl = k3.band.findChild(QLabel)
+        if baslik_lbl is not None:
+            baslik_lbl.setAlignment(Qt.AlignHCenter)
+            bl = k3.band.layout()
+            for i in range(bl.count() - 1, -1, -1):
+                if bl.itemAt(i).spacerItem() is not None:
+                    bl.takeAt(i)
         u3d = aktif_tema() == _3D_TEMA
         pal = palette()
+        k3.lay.addStretch(1)
         self.saat_lbl = _label(
-            "color:%s;font-size:24px;font-weight:900;background:transparent;"
+            "color:%s;font-size:26px;font-weight:900;background:transparent;"
             % pal["text"])
         self.saat_lbl.setMinimumWidth(0)
+        self.saat_lbl.setAlignment(Qt.AlignHCenter)
         self.saat_lbl.setText("--:--:--")
-        k3.lay.addWidget(self.saat_lbl, 0, Qt.AlignHCenter)
+        k3.lay.addWidget(self.saat_lbl)
         self.tarih_lbl = _label(
-            "color:%s;font-size:11px;font-weight:bold;background:transparent;"
+            "color:%s;font-size:11px;font-weight:900;background:transparent;"
             % pal["sub"])
         self.tarih_lbl.setMinimumWidth(0)
+        self.tarih_lbl.setAlignment(Qt.AlignHCenter)
         self.tarih_lbl.setText("")
-        k3.lay.addWidget(self.tarih_lbl, 0, Qt.AlignHCenter)
+        k3.lay.addWidget(self.tarih_lbl)
         self._saat_tik()
 
+        ayirici = QFrame()
+        ayirici.setFixedHeight(2)
+        ayirici.setStyleSheet(
+            f"QFrame {{ background:{pal['border']}; border:none;"
+            f" border-radius:1px; }}")
+        k3.lay.addWidget(ayirici)
+
         api_sat = QHBoxLayout()
-        api_sat.setSpacing(6)
+        api_sat.setContentsMargins(0, 0, 0, 0)
+        api_sat.setSpacing(7)
+        api_sat.setAlignment(Qt.AlignHCenter)
         self.api_wifi = _Wifi()
         self.api_wifi.set_bagli(False)
         self.api_wifi.setToolTip("API baglantisi")
         api_sat.addWidget(self.api_wifi)
         self.api_durum_lbl = _label(
-            "color:#E8892B;font-size:13px;font-weight:bold;background:transparent;")
+            "color:#E8892B;font-size:13px;font-weight:900;background:transparent;")
         self.api_durum_lbl.setText("API KOPTU")
         api_sat.addWidget(self.api_durum_lbl)
-        api_sat.addStretch(1)
         k3.lay.addLayout(api_sat)
 
         bot_sat = QHBoxLayout()
-        bot_sat.setSpacing(6)
+        bot_sat.setContentsMargins(0, 0, 0, 0)
+        bot_sat.setSpacing(10)
+        bot_sat.setAlignment(Qt.AlignHCenter)
         self.bot_ad_lbl = _label(
             "color:%s;font-size:13px;font-weight:900;background:transparent;"
             % pal["sub"])
         self.bot_ad_lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + "Tom")
         self.bot_durum_lbl = _label(
-            "color:#E8892B;font-size:13px;font-weight:bold;background:transparent;")
+            "color:#E8892B;font-size:13px;font-weight:900;background:transparent;")
         self.bot_durum_lbl.setText("\u25cf Koptu")
         self.bot_durum_lbl.setToolTip("Bot sunucu baglantisi")
         bot_sat.addWidget(self.bot_ad_lbl)
-        bot_sat.addStretch(1)
         bot_sat.addWidget(self.bot_durum_lbl)
         k3.lay.addLayout(bot_sat)
         k3.lay.addStretch(1)
