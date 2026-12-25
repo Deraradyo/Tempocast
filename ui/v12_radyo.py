@@ -773,7 +773,7 @@ class V12Radyo(QWidget):
             lbl = getattr(self, "bot_ad_lbl", None)
             if lbl is not None:
                 nick = lbl.text().replace("\u265b ", "").replace("\U0001f916 ", "")
-                lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + nick)
+                lbl.setText(("\u265b " if u3d else "\U0001f916 ") + nick)
             for kart in getattr(self, "_kartlar", []):
                 if u3d:
                     kart.setStyleSheet(
@@ -1021,8 +1021,8 @@ class V12Radyo(QWidget):
 
         k3 = self._kart("\U0001f550  SAAT / DURUM", *_BAND_BILGI, odak=False)
         k3.setFixedHeight(170)
-        k3.lay.setContentsMargins(10, 8, 10, 10)
-        k3.lay.setSpacing(6)
+        k3.lay.setContentsMargins(8, 4, 8, 6)
+        k3.lay.setSpacing(4)
         baslik_lbl = k3.band.findChild(QLabel)
         if baslik_lbl is not None:
             baslik_lbl.setAlignment(Qt.AlignHCenter)
@@ -1034,14 +1034,14 @@ class V12Radyo(QWidget):
         pal = palette()
         k3.lay.addStretch(1)
         self.saat_lbl = _label(
-            "color:%s;font-size:18px;font-weight:900;background:transparent;"
+            "color:%s;font-size:22px;font-weight:900;background:transparent;"
             % pal["text"])
         self.saat_lbl.setMinimumWidth(0)
         self.saat_lbl.setAlignment(Qt.AlignHCenter)
         self.saat_lbl.setText("--:--:--")
         k3.lay.addWidget(self.saat_lbl)
         self.tarih_lbl = _label(
-            "color:%s;font-size:12px;font-weight:900;background:transparent;"
+            "color:%s;font-size:13px;font-weight:900;background:transparent;"
             % pal["sub"])
         self.tarih_lbl.setMinimumWidth(0)
         self.tarih_lbl.setAlignment(Qt.AlignHCenter)
@@ -1056,52 +1056,38 @@ class V12Radyo(QWidget):
             f" border-radius:1px; }}")
         k3.lay.addWidget(ayirici)
 
-        durum_sat = QHBoxLayout()
-        durum_sat.setContentsMargins(0, 0, 0, 0)
-        durum_sat.setSpacing(6)
-        durum_sat.setAlignment(Qt.AlignHCenter)
+        def _durum_bandi(ad, durum):
+            band = QFrame()
+            band.setFixedHeight(28)
+            band.setStyleSheet(
+                f"QFrame {{ background:{pal['list_bg']};"
+                f" border:1px solid {pal['border']}; border-radius:7px; }}")
+            bl = QHBoxLayout(band)
+            bl.setContentsMargins(5, 0, 5, 0)
+            bl.setSpacing(3)
+            bl.addWidget(ad)
+            bl.addStretch(1)
+            bl.addWidget(durum)
+            return band
 
-        api_sut = QVBoxLayout()
-        api_sut.setContentsMargins(0, 0, 0, 0)
-        api_sut.setSpacing(4)
         api_ad = _label(
-            "color:%s;font-size:12px;font-weight:900;background:transparent;"
+            "color:%s;font-size:13px;font-weight:900;background:transparent;"
             % pal["sub"])
-        api_ad.setAlignment(Qt.AlignHCenter)
         api_ad.setText("API")
-        api_sut.addWidget(api_ad)
         self.api_durum_lbl = _label(
-            "color:#E8892B;font-size:12px;font-weight:900;background:transparent;")
-        self.api_durum_lbl.setAlignment(Qt.AlignHCenter)
-        self.api_durum_lbl.setText("KOPTU")
-        api_sut.addWidget(self.api_durum_lbl)
-        durum_sat.addLayout(api_sut)
+            "color:#E8892B;font-size:13px;font-weight:900;background:transparent;")
+        self.api_durum_lbl.setText("\u25cf KOPTU")
+        k3.lay.addWidget(_durum_bandi(api_ad, self.api_durum_lbl))
 
-        bol = QFrame()
-        bol.setFixedWidth(2)
-        bol.setFixedHeight(48)
-        bol.setStyleSheet(
-            f"QFrame {{ background:{pal['border']}; border:none;"
-            f" border-radius:1px; }}")
-        durum_sat.addWidget(bol)
-
-        bot_sut = QVBoxLayout()
-        bot_sut.setContentsMargins(0, 0, 0, 0)
-        bot_sut.setSpacing(4)
         self.bot_ad_lbl = _label(
-            "color:%s;font-size:12px;font-weight:900;background:transparent;"
+            "color:%s;font-size:13px;font-weight:900;background:transparent;"
             % pal["sub"])
-        self.bot_ad_lbl.setAlignment(Qt.AlignHCenter)
         self.bot_ad_lbl.setText(("\u265b " if u3d else "\U0001f916 ") + "Tom")
-        bot_sut.addWidget(self.bot_ad_lbl)
         self.bot_durum_lbl = _label(
-            "color:#E8892B;font-size:12px;font-weight:900;background:transparent;")
-        self.bot_durum_lbl.setAlignment(Qt.AlignHCenter)
+            "color:#E8892B;font-size:13px;font-weight:900;background:transparent;")
         self.bot_durum_lbl.setText("\u25cf Koptu")
         self.bot_durum_lbl.setToolTip("Bot sunucu baglantisi")
-        bot_sut.addWidget(self.bot_durum_lbl)
-        durum_sat.addLayout(bot_sut)
-        k3.lay.addLayout(durum_sat)
+        k3.lay.addWidget(_durum_bandi(self.bot_ad_lbl, self.bot_durum_lbl))
         k3.lay.addStretch(1)
         row.addWidget(k3, 13)
         return row
@@ -1409,15 +1395,12 @@ class V12Radyo(QWidget):
         try:
             from datetime import datetime as _dt
             bugun = _dt.now()
-            aylar = {1: "Ocak", 2: "Şubat", 3: "Mart", 4: "Nisan",
-                     5: "Mayıs", 6: "Haziran", 7: "Temmuz", 8: "Ağustos",
-                     9: "Eylül", 10: "Ekim", 11: "Kasım", 12: "Aralık"}
             gunler = {0: "Pazartesi", 1: "Salı", 2: "Çarşamba",
                       3: "Perşembe", 4: "Cuma", 5: "Cumartesi",
                       6: "Pazar"}
             self.saat_lbl.setText(bugun.strftime("%H:%M:%S"))
             self.tarih_lbl.setText(
-                f"{bugun.day} {aylar[bugun.month]} {bugun.year}  "
+                f"{bugun.day:02d}.{bugun.month:02d}.{bugun.year}  "
                 f"{gunler[bugun.weekday()]}")
         except Exception:
             pass
@@ -1751,17 +1734,17 @@ class V12Radyo(QWidget):
                 except Exception:
                     cfg_nick = ""
                 nick = cfg_nick or "Tom"
-            tac = "\u265b  " if aktif_tema() == _3D_TEMA else "\U0001f916 "
+            tac = "\u265b " if aktif_tema() == _3D_TEMA else "\U0001f916 "
             self.bot_ad_lbl.setText(tac + nick)
             bot_on = bool(getattr(tb, "connected", False))
             if bot_on:
-                self.bot_durum_lbl.setText("\u25cf Ba\u011fland\u0131")
+                self.bot_durum_lbl.setText("\u25cf Ba\u011fl\u0131")
                 renk = palette()["green"]
             else:
                 self.bot_durum_lbl.setText("\u25cf Koptu")
                 renk = palette()["danger"]
             self.bot_durum_lbl.setStyleSheet(
-                "color:%s;font-size:12px;font-weight:900;"
+                "color:%s;font-size:13px;font-weight:900;"
                 "background:transparent;" % renk)
         except Exception:
             pass
@@ -1883,14 +1866,14 @@ class V12Radyo(QWidget):
             try:
                 bagli = bool(self.p._api_hazir())
                 if bagli:
-                    self.api_durum_lbl.setText("BA\u011eLI")
+                    self.api_durum_lbl.setText("\u25cf BA\u011eLI")
                     self.api_durum_lbl.setStyleSheet(
-                        "color:%s;font-size:12px;font-weight:900;"
+                        "color:%s;font-size:13px;font-weight:900;"
                         "background:transparent;" % palette()["green"])
                 else:
-                    self.api_durum_lbl.setText("KOPTU")
+                    self.api_durum_lbl.setText("\u25cf KOPTU")
                     self.api_durum_lbl.setStyleSheet(
-                        "color:%s;font-size:12px;font-weight:900;"
+                        "color:%s;font-size:13px;font-weight:900;"
                         "background:transparent;" % palette()["danger"])
             except Exception:
                 pass
