@@ -792,6 +792,10 @@ class V12Radyo(QWidget):
             getattr(self.p, "_v12_temalar", lambda: None))
         tema.setToolTip("Aray\u00fcz rengini de\u011fi\u015ftir")
         ml.addWidget(tema)
+        gunc = self._btn(
+            "\u2b06  G\u00dcNCELLE", _GRI, _GRI_H,
+            getattr(self.p, "_v12_guncelle", lambda: None))
+        ml.addWidget(gunc)
         ml.addStretch(1)
 
         self.mikser = _DjMixer()
