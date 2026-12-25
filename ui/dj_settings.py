@@ -1143,7 +1143,7 @@ class IrcSettingsDialog(_ResimDialog):
 
         self._build_irc_group(cl)
 
-        self.irc_status_lbl = QLabel("Durum: Koptu")
+        self.irc_status_lbl = QLabel("Durum: Bağlı Değil")
         self.irc_status_lbl.setStyleSheet(
             self._durum_stil(palette()["danger"]))
         self.irc_status_lbl.setWordWrap(True)
@@ -1500,15 +1500,12 @@ class IrcSettingsDialog(_ResimDialog):
         return _MOD_STATUS_SS + "color: %s;" % renk
 
     def _durum_yenile(self):
-        conn = getattr(self._bot, "irc", None)
-        if conn is not None and getattr(conn, "is_connected", False):
-            nick = getattr(conn, "nickname", "") or ""
-            self.irc_status_lbl.setText(
-                "Durum: Ba\u011fland\u0131" + (" - " + nick if nick else ""))
+        if getattr(self._bot, "connected", False):
+            self.irc_status_lbl.setText("Durum: Bağlı")
             self.irc_status_lbl.setStyleSheet(
                 self._durum_stil(palette()["green"]))
         else:
-            self.irc_status_lbl.setText("Durum: Koptu")
+            self.irc_status_lbl.setText("Durum: Bağlı Değil")
             self.irc_status_lbl.setStyleSheet(
                 self._durum_stil(palette()["danger"]))
 
@@ -1517,16 +1514,16 @@ class IrcSettingsDialog(_ResimDialog):
         m = str(metin or "").strip()
         _pal = palette()
         if d == "connected":
-            self.irc_status_lbl.setText("Durum: Ba\u011fland\u0131")
+            self.irc_status_lbl.setText("Durum: Bağlı")
             self.irc_status_lbl.setStyleSheet(
                 self._durum_stil(_pal["green"]))
             return
         if d in ("connecting", "reconnecting"):
-            self.irc_status_lbl.setText("Durum: Ba\u011flan\u0131yor...")
+            self.irc_status_lbl.setText("Durum: Bağlanıyor...")
             self.irc_status_lbl.setStyleSheet(
                 self._durum_stil(_pal["accent"]))
         else:
-            self.irc_status_lbl.setText("Durum: Koptu")
+            self.irc_status_lbl.setText("Durum: Bağlı Değil")
             self.irc_status_lbl.setStyleSheet(
                 self._durum_stil(_pal["danger"]))
         if (m and d not in ("connected", "connecting", "reconnecting")
@@ -2037,6 +2034,7 @@ class IrcSettingsDialog(_ResimDialog):
         if self._on_connect_cb is not None:
             try:
                 self._on_connect_cb()
+                self._durum_yenile()
             except Exception as e:
                 self.irc_status_lbl.setText(
                     "Bağlantı başlatılamadı: %s" % e)

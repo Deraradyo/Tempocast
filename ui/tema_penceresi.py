@@ -1,13 +1,14 @@
 """Sol menudeki TEMALAR dugmesinin actigi renk secim penceresi."""
 
 from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QLinearGradient, QPainter
+from PyQt5.QtGui import QColor, QFont, QLinearGradient, QPainter
 from PyQt5.QtWidgets import (
     QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
     QVBoxLayout, QWidget)
 
 from ui.dj_theme import (
-    THEMES, TEMA_SECENEKLERI, aktif_tema, load_theme, palette, metin_rengi)
+    THEMES, TEMA_SECENEKLERI, aktif_tema, load_theme, palette, metin_rengi,
+    _3D_TEMA)
 
 
 class _Onizleme(QWidget):
@@ -15,26 +16,52 @@ class _Onizleme(QWidget):
 
     def __init__(self, ad, parent=None):
         super().__init__(parent)
+        self._ad = ad
         self._t = THEMES[ad]
         self.setMinimumHeight(58)
 
     def paintEvent(self, _ev):
         t = self._t
+        u3d = self._ad == _3D_TEMA
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
 
         g = QLinearGradient(0, 0, w, h)
-        g.setColorAt(0.0, QColor(t["bg_a"]))
-        g.setColorAt(1.0, QColor(t["bg_b"]))
+        if u3d:
+            g.setColorAt(0.0, QColor(t["accent2"]))
+            g.setColorAt(0.12, QColor(t["border"]))
+            g.setColorAt(0.55, QColor(t["bg_b"]))
+            g.setColorAt(1.0, QColor(t["list_bg"]))
+        else:
+            g.setColorAt(0.0, QColor(t["bg_a"]))
+            g.setColorAt(1.0, QColor(t["bg_b"]))
         p.setPen(Qt.NoPen)
         p.setBrush(g)
         p.drawRoundedRect(0, 0, w, h, 10, 10)
 
-        p.setBrush(QColor(t["card"]))
+        cg = QLinearGradient(0, 9, 0, h - 9)
+        if u3d:
+            cg.setColorAt(0.0, QColor(t["accent2"]))
+            cg.setColorAt(0.12, QColor(t["card"]))
+            cg.setColorAt(1.0, QColor(t["card2"]))
+        else:
+            cg.setColorAt(0.0, QColor(t["card"]))
+            cg.setColorAt(1.0, QColor(t["card"]))
+        p.setBrush(cg)
         p.drawRoundedRect(10, 9, w - 20, h - 18, 8, 8)
+        if u3d:
+            p.setPen(QColor(t["accent2"]))
+            p.drawRoundedRect(10, 9, w - 20, h - 18, 8, 8)
+            p.setPen(Qt.NoPen)
+            p.setFont(QFont("Segoe UI Symbol", 12, 900))
+            p.setPen(QColor(t["card2"]))
+            p.drawText(18, 17, 34, h - 34, Qt.AlignCenter, "\u265b")
 
-        p.setBrush(QColor(t["accent"]))
+        bg = QLinearGradient(0, 17, 0, h - 17)
+        bg.setColorAt(0.0, QColor(t["accent2"] if u3d else t["accent"]))
+        bg.setColorAt(1.0, QColor(t["list_sel"] if u3d else t["accent"]))
+        p.setBrush(bg)
         p.drawRoundedRect(18, 17, 34, h - 34, 5, 5)
 
         p.setBrush(QColor(t["sub"]))

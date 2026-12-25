@@ -20,8 +20,11 @@ except Exception:
     _cfg_path = lambda: ""
 
 try:
-    from ui.dj_theme import gold_pixmap, palette, metin_rengi, _tik_qss
+    from ui.dj_theme import (gold_pixmap, palette, metin_rengi, _tik_qss,
+                             aktif_tema, _3D_TEMA, tema_dinleyici_ekle)
 except Exception:
+    _3D_TEMA = "Altın Kral 3D"
+
     def gold_pixmap(pix):
         return pix
 
@@ -30,6 +33,12 @@ except Exception:
 
     def _tik_qss(ad=None):
         return ""
+
+    def aktif_tema():
+        return "Altin Kral"
+
+    def tema_dinleyici_ekle(fn):
+        pass
 
     def palette():
         return {
@@ -71,6 +80,33 @@ _GRI_H = _PAL["list_sel"]
 
 def _btn_qss(renk, hover, yukseklik=None, font_size=14):
     h = "" if yukseklik is None else f" height:{yukseklik}px;"
+    if aktif_tema() == _3D_TEMA:
+        t = palette()
+        hi = t["accent2"]
+        lo = t["list_sel"]
+        return (
+            f"QPushButton {{"
+            f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+            f" stop:0 {hi}, stop:0.18 {t['accent']},"
+            f" stop:0.55 {t['border']}, stop:0.9 {lo}, stop:1 {t['card2']});"
+            f" color:{t['card2']}; border:2px solid {lo};"
+            f" border-top:2px solid {hi}; border-radius:9px;"
+            f" font-size:{font_size}px; font-weight:900; padding:0 12px;{h} }}"
+            f"QPushButton:hover {{"
+            f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+            f" stop:0 {t['text']}, stop:0.25 {hi},"
+            f" stop:0.7 {t['accent']}, stop:1 {t['border']});"
+            f" color:{t['card2']}; border-top:2px solid {t['text']}; }}"
+            f"QPushButton:pressed {{"
+            f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+            f" stop:0 {lo}, stop:0.5 {t['card2']}, stop:1 {t['border']});"
+            f" color:{hi}; border-bottom:2px solid {hi}; }}"
+            f"QPushButton:disabled {{ background:{t['card2']};"
+            f" color:{t['muted']}; border:1px solid {lo}; }}"
+            f"QPushButton:checked {{"
+            f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+            f" stop:0 {t['text']}, stop:0.3 {hi}, stop:1 {t['accent']});"
+            f" color:{t['card2']}; border:2px solid {t['text']}; }}")
     return (
         f"QPushButton {{ background:{renk}; color:{metin_rengi(renk)};"
         f" border:1px solid rgba(255, 244, 214, 70); border-radius:8px;"
@@ -175,10 +211,21 @@ class _Kart(QFrame):
     def __init__(self, baslik, band_renk1, band_renk2, anne):
         super().__init__(anne)
         pal = palette()
-        self.setStyleSheet(
-            f"QFrame {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
-            f" stop:0 {pal['card']}, stop:1 {pal['card2']});"
-            f" border:1px solid {pal['border']}; border-radius:12px; }}")
+        if aktif_tema() == _3D_TEMA:
+            self.setStyleSheet(
+                f"QFrame {{"
+                f" background:qlineargradient(x1:0,y1:0,x2:0.35,y2:1,"
+                f" stop:0 {pal['accent2']}, stop:0.05 {pal['border']},"
+                f" stop:0.45 {pal['card']}, stop:1 {pal['card2']});"
+                f" border:2px solid {pal['border']};"
+                f" border-top:2px solid {pal['accent2']};"
+                f" border-bottom:2px solid {pal['list_sel']};"
+                f" border-radius:12px; }}")
+        else:
+            self.setStyleSheet(
+                f"QFrame {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                f" stop:0 {pal['card']}, stop:1 {pal['card2']});"
+                f" border:1px solid {pal['border']}; border-radius:12px; }}")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
@@ -636,6 +683,15 @@ class V12Radyo(QWidget):
         self.e = panel.engine
         self.conn = panel.conn
         self._kartlar = []
+        self._btn_kayit = []
+        self._nav_kayit = []
+        tema_dinleyici_ekle(self._tema_3d_yenile)
+        try:
+            sig = getattr(panel._tom_bot, "baglanti_durumu", None)
+            if sig is not None:
+                sig.connect(self._bot_durum_yenile)
+        except Exception:
+            pass
         self._kur()
         self._tazele_timer = QTimer(self)
         self._tazele_timer.timeout.connect(self._tazele)
@@ -684,7 +740,84 @@ class V12Radyo(QWidget):
         b.clicked.connect(slot)
         if checkable:
             b.toggled.connect(slot)
+        self._btn_kayit.append((b, renk, hover, font_size))
         return b
+
+    def _tema_3d_yenile(self, ad=None):
+        try:
+            u3d = (ad or aktif_tema()) == _3D_TEMA
+            pal = palette()
+            for b, renk, hover, fs in getattr(self, "_btn_kayit", []):
+                r = (pal["list_hover"] if renk == _GRI else renk)
+                hv = (pal["list_sel"] if hover == _GRI_H else hover)
+                b.setStyleSheet(_btn_qss(r, hv, font_size=fs))
+            for b, renk in getattr(self, "_nav_kayit", []):
+                b.setStyleSheet(self._nav_qss(renk, u3d))
+            m = getattr(self, "_sol_menu_frame", None)
+            if m is not None:
+                if u3d:
+                    m.setStyleSheet(
+                        f"QFrame {{"
+                        f" background:qlineargradient(x1:0,y1:0,x2:1,y2:0.4,"
+                        f" stop:0 {pal['card2']}, stop:0.5 {pal['card']},"
+                        f" stop:1 {pal['list_bg']});"
+                        f" border:2px solid {pal['border']};"
+                        f" border-top:2px solid {pal['accent2']};"
+                        f" border-bottom:2px solid {pal['list_sel']};"
+                        f" border-radius:12px; }}")
+                else:
+                    m.setStyleSheet(
+                        f"QFrame {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                        f" stop:0 {_LAV_1}, stop:1 #211703);"
+                        f" border:1px solid #A97B15; border-radius:12px; }}")
+            lbl = getattr(self, "bot_ad_lbl", None)
+            if lbl is not None:
+                nick = lbl.text().replace("\u265b ", "").replace("\U0001f916 ", "")
+                lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + nick)
+            for kart in getattr(self, "_kartlar", []):
+                if u3d:
+                    kart.setStyleSheet(
+                        f"QFrame {{"
+                        f" background:qlineargradient(x1:0,y1:0,x2:0.35,y2:1,"
+                        f" stop:0 {pal['accent2']}, stop:0.05 {pal['border']},"
+                        f" stop:0.45 {pal['card']}, stop:1 {pal['card2']});"
+                        f" border:2px solid {pal['border']};"
+                        f" border-top:2px solid {pal['accent2']};"
+                        f" border-bottom:2px solid {pal['list_sel']};"
+                        f" border-radius:12px; }}")
+                else:
+                    kart.setStyleSheet(
+                        f"QFrame {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                        f" stop:0 {pal['card']}, stop:1 {pal['card2']});"
+                        f" border:1px solid {pal['border']}; border-radius:12px; }}")
+        except Exception:
+            pass
+
+    def _nav_qss(self, renk, u3d=False):
+        if u3d:
+            pal = palette()
+            return (
+                f"QPushButton {{"
+                f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                f" stop:0 {pal['accent2']}, stop:0.2 {pal['accent']},"
+                f" stop:0.6 {pal['border']}, stop:1 {pal['list_sel']});"
+                f" color:{pal['card2']}; border:2px solid {pal['list_sel']};"
+                f" border-top:2px solid {pal['accent2']}; border-radius:9px;"
+                f" font-size:14px; font-weight:900; padding-left:12px;"
+                f" text-align:left; height:38px; }}"
+                f"QPushButton:hover {{"
+                f" background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                f" stop:0 {pal['text']}, stop:0.3 {pal['accent2']},"
+                f" stop:1 {pal['accent']});"
+                f" border-top:2px solid {pal['text']}; }}"
+                f"QPushButton:pressed {{ background:{pal['list_sel']};"
+                f" color:{pal['accent2']}; }}")
+        return (
+            f"QPushButton {{ background:#211703; color:#FFF4D6;"
+            f" border:1px solid {renk}; border-radius:8px;"
+            f" font-size:14px; font-weight:bold; padding-left:12px;"
+            f" text-align:left; height:38px; }}"
+            f"QPushButton:hover {{ background:{renk}; border:1px solid #FFF4D6; }}")
 
     def _liste(self, font=14):
         t = palette()
@@ -735,11 +868,25 @@ class V12Radyo(QWidget):
     def _sol_menu(self):
         from core.app_paths import resource_path as _rp
         m = QFrame()
+        self._sol_menu_frame = m
         m.setFixedWidth(284)
-        m.setStyleSheet(
-            f"QFrame {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
-            f" stop:0 {_LAV_1}, stop:1 #211703);"
-            f" border:1px solid #A97B15; border-radius:12px; }}")
+        u3d = aktif_tema() == _3D_TEMA
+        if u3d:
+            pal = palette()
+            m.setStyleSheet(
+                f"QFrame {{"
+                f" background:qlineargradient(x1:0,y1:0,x2:1,y2:0.4,"
+                f" stop:0 {pal['card2']}, stop:0.5 {pal['card']},"
+                f" stop:1 {pal['list_bg']});"
+                f" border:2px solid {pal['border']};"
+                f" border-top:2px solid {pal['accent2']};"
+                f" border-bottom:2px solid {pal['list_sel']};"
+                f" border-radius:12px; }}")
+        else:
+            m.setStyleSheet(
+                f"QFrame {{ background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                f" stop:0 {_LAV_1}, stop:1 #211703);"
+                f" border:1px solid #A97B15; border-radius:12px; }}")
         ml = QVBoxLayout(m)
         ml.setContentsMargins(10, 12, 10, 12)
         ml.setSpacing(8)
@@ -759,14 +906,10 @@ class V12Radyo(QWidget):
 
         def _nav(metin, renk, slot):
             b = QPushButton(metin)
-            b.setStyleSheet(
-                f"QPushButton {{ background:#211703; color:#FFF4D6;"
-                f" border:1px solid {renk}; border-radius:8px;"
-                f" font-size:14px; font-weight:bold; padding-left:12px;"
-                f" text-align:left; height:38px; }}"
-                f"QPushButton:hover {{ background:{renk}; border:1px solid #FFF4D6; }}")
+            b.setStyleSheet(self._nav_qss(renk, u3d))
             b.setCursor(Qt.PointingHandCursor)
             b.clicked.connect(slot)
+            self._nav_kayit.append((b, renk))
             ml.addWidget(b)
             return b
 
@@ -825,12 +968,13 @@ class V12Radyo(QWidget):
         ml.addLayout(api_sat)
 
         self.bot_ad_lbl = _label(
-            "color:#F3D27A;font-size:17px;font-weight:bold;background:transparent;")
-        self.bot_ad_lbl.setText("\U0001f916 Tom")
+            "color:#F3D27A;font-size:17px;font-weight:900;background:transparent;")
+        self.bot_ad_lbl.setText(("\u265b  " if u3d else "\U0001f916 ") + "Tom")
         ml.addWidget(self.bot_ad_lbl, 0, Qt.AlignHCenter)
         self.bot_durum_lbl = _label(
             "color:#E8892B;font-size:14px;font-weight:bold;background:transparent;")
         self.bot_durum_lbl.setText("\u25cf Koptu")
+        self.bot_durum_lbl.setToolTip("Bot sunucu baglantisi")
         ml.addWidget(self.bot_durum_lbl, 0, Qt.AlignHCenter)
         return m
 
@@ -1571,6 +1715,31 @@ class V12Radyo(QWidget):
             self.reklam_list.setCurrentRow(onceki)
         self._reklam_ui_senkron()
 
+    def _bot_durum_yenile(self, *_args):
+        try:
+            tb = getattr(self.p, "_tom_bot", None)
+            nick = getattr(getattr(tb, "irc", None), "nickname", "") or ""
+            if not nick or nick.lower() in ("kullanici", "tom"):
+                try:
+                    cfg_nick = str(tb._ai_cfg().get("nick", "") or "")
+                except Exception:
+                    cfg_nick = ""
+                nick = cfg_nick or "Tom"
+            tac = "\u265b  " if aktif_tema() == _3D_TEMA else "\U0001f916 "
+            self.bot_ad_lbl.setText(tac + nick)
+            bot_on = bool(getattr(tb, "connected", False))
+            if bot_on:
+                self.bot_durum_lbl.setText("\u25cf Ba\u011fland\u0131")
+                renk = palette()["green"]
+            else:
+                self.bot_durum_lbl.setText("\u25cf Koptu")
+                renk = palette()["danger"]
+            self.bot_durum_lbl.setStyleSheet(
+                "color:%s;font-size:14px;font-weight:bold;"
+                "background:transparent;" % renk)
+        except Exception:
+            pass
+
     def _tazele(self):
         try:
             e = self.e
@@ -1690,32 +1859,7 @@ class V12Radyo(QWidget):
                         self.mikser.set_enerji(0.03)
             except Exception:
                 pass
-            try:
-                tb = self.p._tom_bot
-                nick = getattr(getattr(tb, "irc", None), "nickname", "") or ""
-                if not nick or nick.lower() in ("kullanici", "tom"):
-                    try:
-                        cfg_nick = str(tb._ai_cfg().get("nick", "") or "")
-                    except Exception:
-                        cfg_nick = ""
-                    nick = cfg_nick or "Tom"
-                self.bot_ad_lbl.setText(f"\U0001f916 {nick}")
-                bot_on = bool(
-                    getattr(self.p, "_broadcast_connected", False)
-                    or getattr(getattr(self.p, "conn", None),
-                               "is_connected", False))
-                if bot_on:
-                    self.bot_durum_lbl.setText("\u25cf Ba\u011fland\u0131")
-                    self.bot_durum_lbl.setStyleSheet(
-                        "color:%s;font-size:14px;font-weight:bold;"
-                        "background:transparent;" % palette()["green"])
-                else:
-                    self.bot_durum_lbl.setText("\u25cf Koptu")
-                    self.bot_durum_lbl.setStyleSheet(
-                        "color:%s;font-size:14px;font-weight:bold;"
-                        "background:transparent;" % palette()["danger"])
-            except Exception:
-                pass
+            self._bot_durum_yenile()
             try:
                 bagli = bool(self.p._api_hazir())
                 self.api_wifi.set_bagli(bagli)

@@ -1,7 +1,7 @@
 
 from PyQt5.QtCore import Qt, QRectF, QEvent, QObject
-from PyQt5.QtGui import (QPainter, QBrush, QLinearGradient, QColor, QImage,
-                         QPalette, QPixmap, QPen)
+from PyQt5.QtGui import (QPainter, QBrush, QLinearGradient, QRadialGradient,
+                         QColor, QImage, QPalette, QPixmap, QPen)
 from PyQt5.QtWidgets import (QApplication, QWidget, QLabel, QHBoxLayout,
                              QPushButton, QCheckBox, QLineEdit, QTextEdit,
                              QPlainTextEdit, QMessageBox)
@@ -140,11 +140,22 @@ THEMES = {
         "danger": "#E05252", "yellow": "#EBC9C9", "list_bg": "#0D0405",
         "list_sel": "#5E171B", "list_hover": "#351012",
     },
+    "Altın Kral 3D": {
+        "bg_a": "#0A0601", "bg_b": "#2B1C04", "card": "#231704",
+        "card2": "#140D02", "border": "#F5C542",
+        "text": "#FFF9E6", "sub": "#FFE38A", "muted": "#E8C263",
+        "accent": "#F5C542", "accent2": "#FFF3B8", "green": "#E8C766",
+        "danger": "#E8892B", "yellow": "#FFE98A", "list_bg": "#0B0701",
+        "list_sel": "#B8860B", "list_hover": "#5A420C",
+    },
 }
 
 _VARSAYILAN_TEMA = "Altin Kral"
+_3D_TEMA = "Altın Kral 3D"
 
-TEMA_SECENEKLERI = ["Altin Kral", "Gumus", "Kirmizi", "Zumrut Sarayi"]
+
+TEMA_SECENEKLERI = ["Altin Kral", "Gumus", "Kirmizi", "Zumrut Sarayi",
+                    _3D_TEMA]
 
 
 def save_theme(name):
@@ -156,13 +167,16 @@ def save_theme(name):
 def load_theme():
     dj = _load_dj_config()
     name = dj.get("theme", "") or ""
+    
     if name == "Mor Kraliyet":
         name = "Gumus"
+    
     return name if name in TEMA_SECENEKLERI else _VARSAYILAN_TEMA
 
 
 def palette(name=None):
     return THEMES[name or load_theme()]
+
 
 
 _EK_ROL = {
@@ -174,6 +188,7 @@ _EK_ROL = {
     "#D8B657": "muted",
     "#2A2A2A": "list_bg",
     "#B8B8B8": "border",
+    
     "#5BD6A0": "green",
     "#16A34A": "green",
     "#15803D": "list_sel",
@@ -186,6 +201,7 @@ _EK_ROL = {
     "#B8860B": "list_sel",
     "#7C3A05": "list_hover",
     "#1D1403": "card2",
+    
     "#1A1204": "text",
     "#D97706": "danger",
     "#FF7B72": "danger",
@@ -228,8 +244,15 @@ def metin_rengi(renk, koyu=None, acik=None):
     except Exception:
         return acik if acik else "#FFF4D6"
 
+
 _SON_TEMA = _VARSAYILAN_TEMA
 _ILK_UYGULAMA_DONE = False
+_TEMA_DINLEYICILERI = []
+
+
+def tema_dinleyici_ekle(fn):
+    if fn not in _TEMA_DINLEYICILERI:
+        _TEMA_DINLEYICILERI.append(fn)
 
 
 def aktif_tema():
@@ -247,7 +270,9 @@ def _renk_eslemesi(eski_ad, yeni_ad):
             esleme[str(deger).upper()] = yeni[anahtar]
     for kaynak, rol in _EK_ROL.items():
         if rol in yeni:
+            
             esleme.setdefault(kaynak.upper(), yeni[rol])
+     
     esleme.setdefault(
         "#2E7D5B", QColor(yeni["green"]).darker(135).name())
     return esleme
@@ -491,7 +516,9 @@ def tema_uygula(kok, ad):
         ad = _VARSAYILAN_TEMA
     _filtreyi_kur()
     eski = _SON_TEMA if _SON_TEMA in THEMES else _VARSAYILAN_TEMA
+    
     if eski != ad or not _ILK_UYGULAMA_DONE:
+        
         esleme = _renk_eslemesi(_VARSAYILAN_TEMA, ad)
         if eski != _VARSAYILAN_TEMA:
             esleme.update(_renk_eslemesi(eski, ad))
@@ -503,9 +530,11 @@ def tema_uygula(kok, ad):
         if kok is not None and kok not in pencereler:
             pencereler.append(kok)
         for pencere in pencereler:
+           
             if pencere.property("tema_haric"):
                 continue
             _agaci_boya(pencere, esleme, ad)
+            
             try:
                 for w in pencere.findChildren(QWidget):
                     if isinstance(w, DragBar):
@@ -523,6 +552,11 @@ def tema_uygula(kok, ad):
                 pass
     _SON_TEMA = ad
     _ILK_UYGULAMA_DONE = True
+    for fn in list(_TEMA_DINLEYICILERI):
+        try:
+            fn(ad)
+        except Exception:
+            pass
     return ad
 
 
@@ -547,8 +581,81 @@ def _aaa(hexcolor, a):
     return hexcolor
 
 
+def _qss_3d(ad):
+    if ad != _3D_TEMA:
+        return ""
+    t = THEMES[_3D_TEMA]
+    hi = t["accent2"]
+    lo = t["list_sel"]
+    return f"""
+QGroupBox {{
+    background: qlineargradient(x1:0,y1:0,x2:0.3,y2:1,
+        stop:0 {hi}, stop:0.08 {t['border']}, stop:0.45 {t['card']},
+        stop:0.92 {t['card2']}, stop:1 {lo});
+    border: 2px solid {t['border']};
+    border-top: 2px solid {hi};
+    border-bottom: 2px solid {lo};
+    border-radius: 13px; margin-top: 18px; padding: 12px 10px 10px 10px;
+}}
+QGroupBox::title {{ color:{hi}; font-size:15px; font-weight:900; }}
+QFrame#panelCard {{
+    background: qlineargradient(x1:0,y1:0,x2:0.4,y2:1,
+        stop:0 {hi}, stop:0.06 {t['border']}, stop:0.5 {t['card']},
+        stop:1 {t['card2']});
+    border: 2px solid {t['border']};
+    border-top: 2px solid {hi};
+    border-bottom: 2px solid {lo};
+    border-radius: 14px;
+}}
+QPushButton {{
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+        stop:0 {hi}, stop:0.16 {t['accent']}, stop:0.52 {t['border']},
+        stop:0.88 {lo}, stop:1 {t['card2']});
+    color: {t['card2']};
+    border: 2px solid {lo};
+    border-top: 2px solid {hi};
+    border-radius: 9px;
+    padding: 6px 12px; font-weight: 900; font-size: 14px;
+}}
+QPushButton:hover {{
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+        stop:0 {t['text']}, stop:0.2 {hi}, stop:0.6 {t['accent']},
+        stop:1 {t['border']});
+    color: {t['card2']};
+    border-top: 2px solid {t['text']};
+}}
+QPushButton:pressed {{
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+        stop:0 {lo}, stop:0.4 {t['card2']}, stop:1 {t['border']});
+    color: {hi};
+    border: 2px solid {t['card2']};
+    border-bottom: 2px solid {hi};
+}}
+QPushButton#accentBtn, QPushButton#headBtn {{
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+        stop:0 {t['text']}, stop:0.18 {hi}, stop:0.55 {t['accent']},
+        stop:1 {lo});
+    color: {t['card2']};
+    border: 2px solid {lo}; border-top: 2px solid {t['text']};
+}}
+QListWidget::item:selected {{
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+        stop:0 {t['border']}, stop:0.5 {t['list_sel']}, stop:1 {lo});
+    color: {t['text']};
+    border-top: 1px solid {hi};
+}}
+QLineEdit, QComboBox, QSpinBox {{
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+        stop:0 {t['card2']}, stop:1 {t['list_bg']});
+    border: 2px solid {lo};
+    border-top: 2px solid {t['border']};
+}}
+"""
+
+
 def theme_qss(name=None, extra_card=""):
-    t = palette(name)
+    ad = name or _SON_TEMA
+    t = palette(ad)
     card = t["card"]
     card2 = t["card2"]
     list_bg = t["list_bg"]
@@ -651,7 +758,7 @@ QFrame#barCard {{
 }}
 QFrame#sep {{ color: {border}; }}
 {extra_card}
-"""
+""" + _qss_3d(ad)
 
 
 def gold_pixmap(pix):
@@ -663,6 +770,7 @@ def gold_pixmap(pix):
     if pix is None or pix.isNull():
         return pix
     img = pix.toImage().convertToFormat(QImage.Format_ARGB32)
+    
     try:
         import numpy as np
         w, h = img.width(), img.height()
@@ -686,6 +794,7 @@ def gold_pixmap(pix):
     except Exception:
         pass
 
+    
     for y in range(img.height()):
         for x in range(img.width()):
             renk = img.pixelColor(x, y)
@@ -712,11 +821,39 @@ class BgPane(QWidget):
         r = QRectF(self.rect())
         grad = QLinearGradient(0, 0, self.width(), self.height())
         pal = palette()
-        grad.setColorAt(0, QColor(pal["bg_a"]))
-        grad.setColorAt(1, QColor(pal["bg_b"]))
-        p.setOpacity(self._alpha / 255.0)
-        p.setBrush(QBrush(grad))
-        p.drawRoundedRect(r, 14, 14)
+        if aktif_tema() == _3D_TEMA:
+            grad.setColorAt(0.0, QColor(pal["card2"]))
+            grad.setColorAt(0.22, QColor(pal["bg_b"]))
+            grad.setColorAt(0.62, QColor(pal["bg_a"]))
+            grad.setColorAt(1.0, QColor(pal["list_bg"]))
+            p.setOpacity(self._alpha / 255.0)
+            p.setBrush(QBrush(grad))
+            p.drawRoundedRect(r, 14, 14)
+            shine = QRadialGradient(
+                self.width() * 0.18, self.height() * 0.06,
+                max(self.width(), self.height()) * 0.75)
+            parlak = QColor(pal["accent2"])
+            parlak.setAlpha(64)
+            shine.setColorAt(0.0, parlak)
+            parlak.setAlpha(0)
+            shine.setColorAt(1.0, parlak)
+            p.setBrush(QBrush(shine))
+            p.drawRoundedRect(r, 14, 14)
+            p.setPen(QPen(QColor(pal["accent2"]), 2))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 13, 13)
+            kenar = QLinearGradient(0, 0, 0, self.height())
+            kenar.setColorAt(0.0, QColor(pal["border"]))
+            kenar.setColorAt(0.5, QColor(pal["list_sel"]))
+            kenar.setColorAt(1.0, QColor(pal["card2"]))
+            p.setPen(QPen(QBrush(kenar), 2))
+            p.drawRoundedRect(r.adjusted(3, 3, -3, -3), 12, 12)
+        else:
+            grad.setColorAt(0, QColor(pal["bg_a"]))
+            grad.setColorAt(1, QColor(pal["bg_b"]))
+            p.setOpacity(self._alpha / 255.0)
+            p.setBrush(QBrush(grad))
+            p.drawRoundedRect(r, 14, 14)
         p.setOpacity(1.0)
 
 
@@ -747,8 +884,17 @@ class DragBar(QWidget):
         parlaklik = (0.299 * q.red() + 0.587 * q.green()
                      + 0.114 * q.blue()) / 255.0
         baslik_renk = "#171002" if parlaklik > 0.58 else "#FFFFFF"
-        self.setStyleSheet(
-            f"QWidget#dragbar {{ background: {acc}; border: none; }}")
+        if aktif_tema() == _3D_TEMA:
+            t = palette()
+            self.setStyleSheet(
+                f"QWidget#dragbar {{"
+                f" background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                f" stop:0 {t['text']}, stop:0.2 {t['accent2']},"
+                f" stop:0.55 {t['accent']}, stop:1 {t['list_sel']});"
+                f" border-bottom: 2px solid {t['border']}; }}")
+        else:
+            self.setStyleSheet(
+                f"QWidget#dragbar {{ background: {acc}; border: none; }}")
         self._lbl.setStyleSheet(
             f"font-size:24px;font-weight:bold;color:{baslik_renk};"
             "background:transparent;")
