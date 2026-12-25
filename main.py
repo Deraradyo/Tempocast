@@ -93,8 +93,8 @@ def _lisans_ekranini_goster(window, mesaj=None, yeniden_acilinca=None):
 
 
 def _guncel_surumle_baslat():
-    """Lisanssiz calismayi engeller, GitHub'dan degisen dosyalari ceker
-    ve indirilen main.py varsa calismayi ona devreder."""
+    """Lisanssiz calismayi engeller ve onayla indirilmis main.py varsa
+    calismayi ona devreder."""
     import importlib
     import runpy
     from PyQt5.QtCore import QEventLoop
@@ -121,7 +121,6 @@ def _guncel_surumle_baslat():
     if os.environ.get("TEMPOCAST_GUNCEL_SURUM") == "1":
         return False
 
-    guncelleme.guncelle()
     hedef = guncelleme.yerel_main()
     if not hedef:
         return False

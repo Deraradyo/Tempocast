@@ -543,7 +543,7 @@ def stream_voice_anons(text, voice=None, api_key=None, on_chunk=None):
 
 def play_voice_anons_streaming(engine, text, voice, api_key,
                                title="Sesli Anons", mute_music=False):
-    """Anonsu ilk PCM parçasiyla baslatir; ses gecikmesini ortadan kaldirir.
+    """Anonsu yeterli tampon biriktikten sonra baslatir; duraksamayi onler.
 
     Sarki caliyorsa anons hemen baslatilmaz; parcalar toplanip siradaki
     sarki gecisine (kuyruga) birakilir. Boylece anons sarkiyi bolmez.
@@ -551,23 +551,33 @@ def play_voice_anons_streaming(engine, text, voice, api_key,
     if engine is None:
         return False
     basladi = [False]
-    denendi = [False]
     biriken = []
+    tampon = 44100 * 2
+
+    def _baslat():
+        if basladi[0]:
+            return
+        basladi[0] = bool(engine.begin_voice_anons_stream(
+            title, mute_music=mute_music))
+        if basladi[0] and biriken:
+            for parca in biriken:
+                engine.append_voice_anons_frames(parca)
+            biriken.clear()
 
     def _parca(frames):
         if not frames:
             return
-        if not denendi[0]:
-            denendi[0] = True
-            basladi[0] = bool(engine.begin_voice_anons_stream(
-                title, mute_music=mute_music))
         if basladi[0]:
-            engine.append_voice_anons_frames(frames)
-        else:
-            biriken.append(list(frames))
+            engine.append_voice_anons_frames(list(frames))
+            return
+        biriken.append(list(frames))
+        if sum(len(p) for p in biriken) >= tampon:
+            _baslat()
 
     ok = stream_voice_anons(text, voice, api_key, _parca)
     if basladi[0]:
+        while biriken:
+            engine.append_voice_anons_frames(biriken.pop(0))
         engine.finish_voice_anons_stream()
         return bool(ok)
     if biriken:

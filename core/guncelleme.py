@@ -1,8 +1,9 @@
-"""GitHub'dan degisen proje dosyalarini RAM disi kalici klasore ceken guncelleme.
+"""GitHub'dan degisen proje dosyalarini kullanici onayiyla kalici klasore ceken guncelleme.
 
-Deraradyo/Tempocast main dalindaki agac her acilista kontrol edilir; yalnizca
-degisen dosyalar indirilir ve git blob SHA'si ile dogrulanir. Lisans listesi
-(k55.txt) diske yazilmaz; lisans anahtari kayit defterinde (k5) tutulur.
+Deraradyo/Tempocast main dalindaki agac yalnizca kullanici "Guncelle" butonuna
+bastiginda kontrol edilir; degisen dosyalar indirilir ve git blob SHA'si ile
+dogrulanir. Lisans listesi (k55.txt) diske yazilmaz; lisans anahtari kayit
+defterinde (k5) tutulur.
 """
 
 import hashlib
@@ -78,12 +79,8 @@ def _surum_yaz(veri):
         json.dump(veri, f)
 
 
-def guncelle():
-    """Degisen dosyalari indirir, dogrular ve yerel guncel klasore uygular.
-
-    Ag hatasinda veya dogrulama basarisiz olursa mevcut yerel dosyalar
-    bozulmadan False doner.
-    """
+def kontrol():
+    """Uzak depoda yeni surum var mi kontrol eder; ag hatasinda None doner."""
     yerel = _surum_oku()
     basliklar = dict(_UA)
     if yerel.get("etag"):
@@ -91,33 +88,52 @@ def guncelle():
     try:
         r = requests.get(_API_URL, headers=basliklar, timeout=_TIMEOUT)
     except requests.exceptions.RequestException:
-        return False
+        return None
     if r.status_code == 304:
-        return False
+        return {"var": False, "degisen": [], "etag": yerel.get("etag", "")}
     if r.status_code != 200:
-        return False
-
+        return None
     try:
         agac = r.json().get("tree", [])
     except Exception:
-        return False
+        return None
     uzak = {e["path"]: e["sha"] for e in agac
             if e.get("type") == "blob" and _izinli(e.get("path", ""))}
     boyutlar = {e["path"]: e.get("size") for e in agac
                 if e.get("type") == "blob" and _izinli(e.get("path", ""))}
-    if uzak == yerel["dosyalar"]:
-        yerel["etag"] = r.headers.get("ETag", "")
-        _surum_yaz(yerel)
-        return False
+    degisen = {p for p, sha in uzak.items()
+               if yerel["dosyalar"].get(p) != sha}
+    eksik = {p for p in uzak
+             if not os.path.isfile(os.path.join(KOK, p.replace("/", os.sep)))}
+    degisen |= eksik
+    return {"var": bool(degisen),
+            "degisen": sorted(degisen),
+            "uzak": uzak,
+            "boyutlar": boyutlar,
+            "etag": r.headers.get("ETag", "")}
 
-    degisen = [p for p, sha in uzak.items()
-               if yerel["dosyalar"].get(p) != sha]
+
+def guncelle(plan=None):
+    """Onaylanan degisen dosyalari indirir, dogrular ve yerel klasore uygular.
+
+    Ag hatasinda veya dogrulama basarisiz olursa mevcut yerel dosyalar
+    bozulmadan False doner.
+    """
+    if plan is None:
+        plan = kontrol()
+    if not plan or not plan.get("var"):
+        return False
+    uzak = plan["uzak"]
+    boyutlar = plan["boyutlar"]
+    degisen = plan["degisen"]
     if os.path.isdir(_STAGING):
         shutil.rmtree(_STAGING, ignore_errors=True)
     os.makedirs(_STAGING, exist_ok=True)
 
     try:
         for yol in degisen:
+            if yol not in uzak:
+                return False
             yanit = requests.get(
                 _RAW_BASE + yol.replace(" ", "%20"),
                 headers=_UA, timeout=_TIMEOUT)
@@ -137,8 +153,9 @@ def guncelle():
             os.makedirs(os.path.dirname(hedef), exist_ok=True)
             shutil.move(kaynak, hedef)
 
+        yerel = _surum_oku()
         yerel["dosyalar"] = uzak
-        yerel["etag"] = r.headers.get("ETag", "")
+        yerel["etag"] = plan.get("etag", "")
         _surum_yaz(yerel)
         return True
     except Exception:

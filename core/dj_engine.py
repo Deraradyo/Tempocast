@@ -1537,9 +1537,6 @@ class DJEngine:
             return False
         if self._voice_stream_done:
             return False
-        eksik = self.jingle_pos - len(self.jingle_frames)
-        if eksik > 0:
-            self.jingle_frames.extend([0.0] * eksik)
         self.jingle_frames.extend(frames)
         return True
 
@@ -2302,10 +2299,15 @@ class DJEngine:
             self.duck_current = 1.0
         out = silence
         if jingle and self.jingle_frames is not None:
-            jb = self.jingle_frames[self.jingle_pos: self.jingle_pos + FRAME_SIZE]
-            self.jingle_pos += FRAME_SIZE
-            if len(jb) < FRAME_SIZE:
-                jb = jb + [0.0] * (FRAME_SIZE - len(jb))
+            if (not self._voice_stream_done
+                    and self.jingle_pos >= len(self.jingle_frames)):
+                jb = [0.0] * FRAME_SIZE
+            else:
+                jb = self.jingle_frames[
+                    self.jingle_pos: self.jingle_pos + FRAME_SIZE]
+                self.jingle_pos += len(jb)
+                if len(jb) < FRAME_SIZE:
+                    jb = jb + [0.0] * (FRAME_SIZE - len(jb))
             if max(jb) > 0.0:
                 out = _soft_limit([int(v * self.jingle_gain) for v in jb])
             self.music_level = min(1.0, max(

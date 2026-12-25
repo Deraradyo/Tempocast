@@ -2680,6 +2680,9 @@ class DJPanel(QWidget):
              lambda: self._v12_go(3))
         _btn("\U0001f510 L\u0130SANS", "#4A3507", "#D4AF37",
              self._v12_lisans)
+        self._v12_guncelle_btn = _btn(
+            "\u2b06 G\u00dcNCELLE", "#4A3507", "#D4AF37",
+            self._v12_guncelle)
 
         lay.addStretch(1)
 
@@ -2721,6 +2724,118 @@ class DJPanel(QWidget):
             w.activateWindow()
         except Exception as e:
             self._log("Lisans ekrani acilamadi: %s" % e)
+
+    def _v12_guncelle(self):
+        if getattr(self, "_v12_guncelle_islem", False):
+            return
+        btn = getattr(self, "_v12_guncelle_btn", None)
+        self._v12_guncelle_islem = True
+        if btn is not None:
+            btn.setEnabled(False)
+            btn.setText("\u23f3 KONTROL ED\u0130L\u0130YOR...")
+
+        class _KontrolThread(QThread):
+            bitti = pyqtSignal(object)
+
+            def run(self):
+                from core import guncelleme
+                try:
+                    self.bitti.emit(guncelleme.kontrol())
+                except Exception:
+                    self.bitti.emit(None)
+
+        th = _KontrolThread(self)
+        self._v12_guncelle_thread = th
+        th.bitti.connect(
+            lambda plan: self._v12_guncelle_kontrol_sonuc(plan, btn))
+        th.start()
+
+    def _v12_guncelle_kontrol_sonuc(self, plan, btn):
+        self._v12_guncelle_thread = None
+        if btn is not None:
+            btn.setEnabled(True)
+            btn.setText("\u2b06 G\u00dcNCELLE")
+        if plan is None:
+            self._v12_guncelle_islem = False
+            QMessageBox.warning(
+                self, "G\u00fcncelleme",
+                "G\u00fcncelleme kontrol\u00fc ba\u015far\u0131s\u0131z. "
+                "\u0130nternet ba\u011flant\u0131s\u0131n\u0131 kontrol edin.")
+            return
+        if not plan.get("var"):
+            self._v12_guncelle_islem = False
+            QMessageBox.information(
+                self, "G\u00fcncelleme",
+                "G\u00fcncel s\u00fcr\u00fcm\u00fc kullan\u0131yorsunuz.")
+            return
+        cevap = QMessageBox.question(
+            self, "G\u00fcncelleme",
+            "Yeni g\u00fcncelleme var (%d dosya). "
+            "Y\u00fcklenip yeniden ba\u015flat\u0131ls\u0131n m\u0131?"
+            % len(plan.get("degisen", [])),
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if cevap != QMessageBox.Yes:
+            self._v12_guncelle_islem = False
+            return
+        if btn is not None:
+            btn.setEnabled(False)
+            btn.setText("\u23f3 Y\u00dcKLEN\u0130YOR...")
+
+        class _YukleThread(QThread):
+            bitti = pyqtSignal(bool)
+
+            def __init__(self, plan, parent=None):
+                super().__init__(parent)
+                self.plan = plan
+
+            def run(self):
+                from core import guncelleme
+                try:
+                    self.bitti.emit(bool(guncelleme.guncelle(self.plan)))
+                except Exception:
+                    self.bitti.emit(False)
+
+        th = _YukleThread(plan, self)
+        self._v12_guncelle_thread = th
+        th.bitti.connect(lambda ok: self._v12_guncelle_yukle_sonuc(ok, btn))
+        th.start()
+
+    def _v12_guncelle_yukle_sonuc(self, ok, btn):
+        self._v12_guncelle_thread = None
+        self._v12_guncelle_islem = False
+        if btn is not None:
+            btn.setEnabled(True)
+            btn.setText("\u2b06 G\u00dcNCELLE")
+        if not ok:
+            QMessageBox.warning(
+                self, "G\u00fcncelleme",
+                "G\u00fcncelleme y\u00fcklenemedi. "
+                "\u0130nternet ba\u011flant\u0131s\u0131n\u0131 kontrol edip "
+                "tekrar deneyin.")
+            return
+        self._v12_guncelle_yeniden_baslat()
+
+    def _v12_guncelle_yeniden_baslat(self):
+        import subprocess
+        import sys
+        if getattr(sys, "frozen", False):
+            komut = [sys.executable] + list(sys.argv[1:])
+            calisma = os.path.dirname(sys.executable)
+        else:
+            ana = os.path.abspath(
+                os.path.join(os.path.dirname(__file__), "..", "main.py"))
+            komut = [sys.executable, ana] + list(sys.argv[1:])
+            calisma = os.path.dirname(ana)
+        bayrak = 0
+        if sys.platform == "win32":
+            bayrak = (getattr(subprocess, "DETACHED_PROCESS", 0)
+                      | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+        try:
+            subprocess.Popen(komut, cwd=calisma, creationflags=bayrak)
+        except Exception as e:
+            self._log("Yeniden ba\u015flatma hatasi: %s" % e)
+            return
+        QApplication.quit()
 
     def _v12_temalar(self):
         """Tema secim penceresini acar; Uygula secili temayi canli uygular."""
