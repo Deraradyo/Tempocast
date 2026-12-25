@@ -156,6 +156,7 @@ class DJEngine:
         self.voice_anons_enabled = True
 
         self._istek_voice = {}
+        self._istek_anons_bekleyen = None
         self._deferred_song_start = None
         self._anons_kuyrugu = []
         self._sinir_bekliyor = False
@@ -597,6 +598,7 @@ class DJEngine:
             self._zorla_yol = None
             self._deferred_song_change = None
             self._deferred_song_start = None
+            self._istek_anons_bekleyen = None
             self.jingle_frames = None
             self.jingle_pos = 0
             self._voice_anons_active = False
@@ -1430,6 +1432,7 @@ class DJEngine:
             self._invalidate_preload()
             self.queue = []
             self.istek_paths = set()
+            self._istek_anons_bekleyen = None
 
     def add_single(self, path):
         title = os.path.basename(path)
@@ -1938,16 +1941,37 @@ class DJEngine:
         except Exception:
             return None
 
+    def _istek_anons_bekle(self):
+        with self._lock:
+            bek = self._istek_anons_bekleyen
+        if bek is None:
+            return
+        key, idx, path, title, frames, deadline = bek
+        if self._istek_voice.get(key):
+            with self._lock:
+                self._istek_anons_bekleyen = None
+            self._apply_frames(idx, path, title, frames)
+            return
+        if time.monotonic() >= deadline:
+            with self._lock:
+                self._istek_anons_bekleyen = None
+            self._start_song_frames(idx, path, title, frames)
+
     def _apply_frames(self, idx, path, title, frames):
         key = self._istek_key(path)
         with self._lock:
             istek = key in self.istek_paths
         if (istek and self.voice_anons_enabled
                 and not self._istek_voice.get(key)):
-            try:
-                self.on_istek_anons(path, title)
-            except Exception:
-                pass
+            with self._lock:
+                if self._istek_anons_bekleyen is not None:
+                    return
+                self._istek_anons_bekleyen = (
+                    key, idx, path, title, frames, time.monotonic() + 25.0)
+            self.on_status("Istek anonsu hazirlaniyor...")
+            threading.Thread(target=self.on_istek_anons,
+                             args=(path, title), daemon=True).start()
+            return
         with self._lock:
             if (self.voice_anons_enabled and key in self.istek_paths
                     and self._istek_voice.get(key)):
@@ -2085,6 +2109,7 @@ class DJEngine:
                     self._ptt_paused = False
                     self._deferred_song_change = None
                     self._deferred_song_start = None
+                    self._istek_anons_bekleyen = None
                     self._sinir_bekliyor = False
                     self.on_song_change("")
                     self.on_status("Sarki durduruldu - yayin sessizlik ile suruyor.")
@@ -2093,6 +2118,7 @@ class DJEngine:
                                        jingle=self.jingle_frames is not None)
                     continue
                 if self._frames is None:
+                    self._istek_anons_bekle()
                     if self._deferred_song_start is not None:
                         with self._lock:
                             idx, path, title, frames = self._deferred_song_start

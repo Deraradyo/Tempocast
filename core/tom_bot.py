@@ -3732,7 +3732,10 @@ class TomBot(QObject):
             frames = None
         if frames:
             self._engine.register_istek_anons(path, frames)
+            _anons_debug("Istek oncesi anons hazir | %s | %s | %d frame"
+                         % (kimden, kime, len(frames)))
             return True
+        _anons_debug("Istek oncesi anons uretilemedi | %s | %s" % (kimden, kime))
         return False
 
     def voice_anons(self, nick, title, path=None):
@@ -3771,7 +3774,10 @@ class TomBot(QObject):
             frames = None
         if frames:
             self._engine.register_istek_anons(path, frames)
+            _anons_debug("Istek oncesi anons hazir | %s | %s | %d frame"
+                         % (nick, t, len(frames)))
             return True
+        _anons_debug("Istek oncesi anons uretilemedi | %s | %s" % (nick, t))
         return False
 
     def _voice_anons_worker(self, nick, title, cfg, voice, path):
