@@ -161,6 +161,7 @@ class DJEngine:
         self._sinir_bekliyor = False
 
         self.on_ad_state = lambda active, title: None
+        self.on_istek_anons = lambda path, title: None
 
         self.normal_volume = 1.0
         self.master_volume = 1.0
@@ -1939,6 +1940,14 @@ class DJEngine:
 
     def _apply_frames(self, idx, path, title, frames):
         key = self._istek_key(path)
+        with self._lock:
+            istek = key in self.istek_paths
+        if (istek and self.voice_anons_enabled
+                and not self._istek_voice.get(key)):
+            try:
+                self.on_istek_anons(path, title)
+            except Exception:
+                pass
         with self._lock:
             if (self.voice_anons_enabled and key in self.istek_paths
                     and self._istek_voice.get(key)):

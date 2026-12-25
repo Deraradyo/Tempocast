@@ -1900,6 +1900,7 @@ class DJPanel(QWidget):
         self._mini = None
         self._tom_bot = TomBot()
         self._tom_bot.set_engine(self.engine)
+        self.engine.on_istek_anons = self._istek_oncesi_anons
         self._istek_seq = 0
         self._req_lock = threading.Lock()
         self._failed_req = set()
@@ -5456,6 +5457,21 @@ class DJPanel(QWidget):
         except Exception:
             return []
 
+    def _istek_oncesi_anons(self, path, title):
+        try:
+            p = os.path.normpath(path)
+            with self._sahip_lock:
+                nick = self._istek_sahipleri.get(p)
+                armagan = self._armagan_sahipleri.get(p)
+            if nick:
+                self._tom_bot.voice_anons_sync(nick, title, path)
+            elif armagan:
+                kimden, kime = armagan
+                self._tom_bot.voice_anons_armagan_sync(
+                    kimden, kime, title, path)
+        except Exception:
+            pass
+
     def _maybe_anons(self, title):
         try:
             from core.tom_bot import _sarki_temiz_adi, _anons_debug
@@ -5480,21 +5496,18 @@ class DJPanel(QWidget):
                     self._istek_sahipleri.pop(path, None)
                 gev_frames = self._geveze_frames.pop(path, None)
             if armagan:
-                _anons_debug("Anons: armagan sarkisi | %s" % (temiz or title))
-                if kimden != "Tom":
-                    self._tom_bot.armagan_anons(kimden, kime,
-                                                temiz or title)
+                _anons_debug("Armagan sarkisi | once anons | %s"
+                             % (temiz or title))
                 if gev_frames:
                     try:
-                        self.engine.play_voice_anons(
-                            gev_frames, "Geveze Armagan")
+                        self.engine.register_istek_anons(
+                            path, list(gev_frames))
                     except Exception:
                         pass
                 return
             if nick:
-                _anons_debug("Anons: istek sarkisi | %s | %s"
+                _anons_debug("Istek sarkisi | once anons | %s | %s"
                              % (nick, temiz or title))
-                self._tom_bot.anons_sarki(nick, temiz or title)
                 return
             self._dj_interlude()
         except Exception:

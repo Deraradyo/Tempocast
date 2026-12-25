@@ -3710,6 +3710,31 @@ class TomBot(QObject):
         except Exception:
             pass
 
+    def voice_anons_armagan_sync(self, kimden, kime, title, path):
+        if not self.enabled or not self._engine or not self.broadcast_active:
+            return False
+        if not path or not kime:
+            return False
+        cfg = self._ai_cfg()
+        voice_cfg = (load_config() or {}).get("dj", {}) or {}
+        if not voice_cfg.get("voice_anons_enabled", False):
+            return False
+        ses = ("{kimden}, {kime}'ye {metin} şarkıyı armağan ediyor. "
+               "Keyifli dinlemeler, gönlünüze çalınsın!").format(
+                   kimden=kimden, kime=kime,
+                   metin=_sarki_temiz_adi(title))
+        try:
+            from core.tts import generate_voice_anons
+            frames = generate_voice_anons(
+                ses, voice=voice_cfg.get("voice_anons_voice", "emel"),
+                api_key=cfg.get("api_key"))
+        except Exception:
+            frames = None
+        if frames:
+            self._engine.register_istek_anons(path, frames)
+            return True
+        return False
+
     def voice_anons(self, nick, title, path=None):
         if not self.enabled or not self._engine or not self.broadcast_active:
             return
@@ -3723,6 +3748,31 @@ class TomBot(QObject):
         threading.Thread(target=self._voice_anons_worker,
                          args=(nick, t, cfg, voice_cfg.get("voice_anons_voice", "emel"), path),
                          daemon=True).start()
+
+    def voice_anons_sync(self, nick, title, path):
+        if not self.enabled or not self._engine or not self.broadcast_active:
+            return False
+        if not path:
+            return False
+        t = _sarki_temiz_adi(title)
+        if not t:
+            return False
+        cfg = self._ai_cfg()
+        voice_cfg = (load_config() or {}).get("dj", {}) or {}
+        if not voice_cfg.get("voice_anons_enabled", False):
+            return False
+        metin = _tts_metin(_ISTEK_KISA_SES(nick, t))
+        try:
+            from core.tts import generate_voice_anons
+            frames = generate_voice_anons(
+                metin, voice=voice_cfg.get("voice_anons_voice", "emel"),
+                api_key=cfg.get("api_key"))
+        except Exception:
+            frames = None
+        if frames:
+            self._engine.register_istek_anons(path, frames)
+            return True
+        return False
 
     def _voice_anons_worker(self, nick, title, cfg, voice, path):
         try:
