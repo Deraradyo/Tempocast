@@ -504,6 +504,39 @@ class _MikIkon(QWidget):
         p.end()
 
 
+class _Wifi(QWidget):
+
+    def __init__(self, anne=None):
+        super().__init__(anne)
+        self.setFixedSize(52, 44)
+        self._bagli = False
+
+    def set_bagli(self, v):
+        self._bagli = bool(v)
+        self.update()
+
+    def paintEvent(self, ev):
+        t = palette()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        w, h = self.width(), self.height()
+        p.setPen(QPen(QColor(t["border"]), 1))
+        p.setBrush(QColor(t["card"]))
+        p.drawRoundedRect(0, 0, w, h, 10, 10)
+        renk = QColor(t["green"]) if self._bagli else QColor(t["danger"])
+        aci = QColor(t["green"]) if self._bagli else QColor(t["danger"])
+        p.setPen(QPen(renk, 5))
+        p.setBrush(Qt.NoBrush)
+        p.drawArc(QRectF(9, 1, 34, 32), 25 * 16, 130 * 16)
+        p.drawArc(QRectF(14, 5, 24, 24), 30 * 16, 120 * 16)
+        p.setPen(QPen(aci, 5))
+        p.drawArc(QRectF(19, 9, 14, 14), 40 * 16, 100 * 16)
+        p.setPen(Qt.NoPen)
+        p.setBrush(renk)
+        p.drawEllipse(21, 35, 10, 10)
+        p.end()
+
+
 class _DjMixer(QWidget):
 
     RENKLER = ["#D4AF37", "#F3D27A", "#FFD86B", "#FFF4D6",
